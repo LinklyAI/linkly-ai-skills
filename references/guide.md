@@ -122,7 +122,7 @@ Agents connect separately — see section 12. Adding a folder in the app is what
 
 **"Why can't I find this file?"** — search its file name first:
 
-1. **Found with a grey "Not indexed · …" badge** → only the name is indexed; hover for the reason, then see **Can't extract** (section 4). An amber **Likely sensitive** badge means its text looks like passwords or keys (see **Password-like files**, section 5).
+1. **Found with a grey "Can't extract · …" badge** → only the name is indexed; hover for the reason, then see **Can't extract** (section 4). An amber **Likely sensitive** badge means its text looks like passwords or keys (see **Password-like files**, section 5).
 2. **Found, no badge, but its content isn't matched** → a switch is off (OCR, audio/video transcription), it is still queued, or (macOS) it is a legacy `.doc` — re-save as `.docx`.
 3. **Not found** → its folder was never added (**Library → Add folder**), its type is off or excluded (**Rules**), it sits in a built-in ignored folder, or the format isn't supported (e.g. `.htm`, `.avi`).
 
