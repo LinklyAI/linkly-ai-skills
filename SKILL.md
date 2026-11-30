@@ -156,8 +156,6 @@ linkly note-save --mode edit --note-id <uuid> --base-version <version> --content
 
 **Afterwards give the user both links:** `url` to share; `open_url` to open it themselves.
 
-**`needs_confirmation`:** nothing was published because it seems to contain credentials or personal data. Tell the user what was found and ask. **Only if they agree**, `save` with `url` and `confirm_sensitive` set to the answer's `upload_id`. Contents are checked only in Markdown, HTML and SVG, and every file name: `Published` does not mean a PDF or photo holds nothing sensitive.
-
 **Updating:** `save` with `url` replaces the content (the same local path finds its Page by itself, outside temporary folders, through the Desktop on this computer or the CLI) and never changes who can open it. `update` changes title, description and access. **If a save would replace a Page the user did not agree to replace, stop:** the Page may be public. With the CLI, `--access` on a new Page makes it send nothing when the file already has one; on MCP, read which Page the `save` answer names before you upload. Show the user its link and who can open it, and ask.
 
 **Password (Pro):** `update` with `access: "password"` returns the password, making one if there is none; never ask the user for one. To look it up, call `get` first; only if it shows `access: "password"`, call `update` with `access: "password"` again: on any other Page that changes who can open it. `reset_password: true` only when the user asks for a new one. Give the password to nobody else. Say the Page is password-protected only after an answer confirms it.
