@@ -144,45 +144,53 @@ detect_changes() {
   fi
 }
 
+# Only what changed can be released: a release with the same content gives
+# skill users an update prompt for nothing, and the guide a version number for
+# nothing. A failed release workflow is re-run on its tag, not re-released.
 choose_target() {
   print_step "Step 3: Choose What to Release"
 
-  local recommended=""
+  if [[ $SKILL_CHANGED -eq 0 && $GUIDE_CHANGED -eq 0 ]]; then
+    echo "  Nothing changed since the last releases: nothing to release."
+    exit 0
+  fi
+
+  local recommended=1 unchanged="${DIM}-- not available, no change${NC}"
   if [[ $SKILL_CHANGED -eq 1 && $GUIDE_CHANGED -eq 1 ]]; then
     recommended=3
   elif [[ $SKILL_CHANGED -eq 1 ]]; then
     recommended=2
-  elif [[ $GUIDE_CHANGED -eq 1 ]]; then
-    recommended=1
   fi
 
-  local mark1="" mark2="" mark3=""
-  case "$recommended" in
-    1) mark1=" (recommended)" ;;
-    2) mark2=" (recommended)" ;;
-    3) mark3=" (recommended)" ;;
-  esac
-  echo "  1) guide only${mark1}"
-  echo "  2) skill only${mark2}   -- prompts every user to update the skill"
-  echo "  3) both${mark3}"
+  if [[ $GUIDE_CHANGED -eq 1 ]]; then
+    echo "  1) guide only"
+  else
+    echo -e "  1) guide only   $unchanged"
+  fi
+  if [[ $SKILL_CHANGED -eq 1 ]]; then
+    echo "  2) skill only   -- prompts every user to update the skill"
+  else
+    echo -e "  2) skill only   $unchanged"
+  fi
+  if [[ $recommended -eq 3 ]]; then
+    echo "  3) both"
+  else
+    echo -e "  3) both         $unchanged"
+  fi
   echo ""
 
   local choice
-  if [[ -n "$recommended" ]]; then
-    read -r -p "  Select [1-3, Enter = $recommended]: " choice
-    choice=${choice:-$recommended}
-  else
-    echo -e "  ${DIM}Nothing changed since the last releases.${NC}"
-    read -r -p "  Select [1-3, Enter = cancel]: " choice
-    [[ -n "$choice" ]] || { echo "  Cancelled."; exit 0; }
-  fi
-
+  read -r -p "  Select [Enter = $recommended]: " choice
+  choice=${choice:-$recommended}
   case "$choice" in
-    1) TARGET=guide ;;
-    2) TARGET=skill ;;
-    3) TARGET=both ;;
-    *) print_err "Invalid choice"; exit 1 ;;
+    1) [[ $GUIDE_CHANGED -eq 1 ]] && TARGET=guide ;;
+    2) [[ $SKILL_CHANGED -eq 1 ]] && TARGET=skill ;;
+    3) [[ $recommended -eq 3 ]] && TARGET=both ;;
   esac
+  if [[ -z "$TARGET" ]]; then
+    print_err "Not available: $choice"
+    exit 1
+  fi
   print_ok "Releasing: $TARGET"
 }
 
