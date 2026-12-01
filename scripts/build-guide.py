@@ -371,22 +371,34 @@ CASE_QUERIES = (
 )
 
 
+def answer_guide(guide, args):
+    """The tool call: a non-blank `read` (trimmed) wins over `search`; neither
+    gives the overview. `null` counts as absent. Returns (text, is_error)."""
+    read = args.get("read")
+    read = read.strip() if isinstance(read, str) else ""
+    if read:
+        return answer_read(guide, read)
+    if isinstance(args.get("search"), str):
+        return answer_search(guide, args["search"]), False
+    return answer_overview(guide), False
+
+
 def build_cases(guides):
     cases = []
     for audience, guide in guides.items():
-        cases.append({"audience": audience, "args": {}, "text": answer_overview(guide), "is_error": False})
-        for q in CASE_QUERIES:
-            cases.append({"audience": audience, "args": {"search": q}, "text": answer_search(guide, q), "is_error": False})
-        cases.append({"audience": audience, "args": {"search": "   "}, "text": answer_overview(guide), "is_error": False})
-        for s in guide["sections"][:3] + guide["sections"][-1:]:
-            text, err = answer_read(guide, s["id"])
-            cases.append({"audience": audience, "args": {"read": s["id"]}, "text": text, "is_error": err})
-        text, err = answer_read(guide, "no-such-section")
-        cases.append({"audience": audience, "args": {"read": "no-such-section"}, "text": text, "is_error": err})
-        # read wins when both are given.
+        calls = [{}, {"search": None, "read": None}, {"search": "   "}, {"read": ""}]
+        calls += [{"search": q} for q in CASE_QUERIES]
+        calls += [{"read": s["id"]} for s in guide["sections"][:3] + guide["sections"][-1:]]
         first = guide["sections"][0]["id"]
-        text, err = answer_read(guide, first)
-        cases.append({"audience": audience, "args": {"search": "search", "read": first}, "text": text, "is_error": err})
+        calls += [
+            {"read": f"  {first} "},
+            {"read": "no-such-section"},
+            {"search": "search", "read": first},
+            {"search": "search", "read": "  "},
+        ]
+        for args in calls:
+            text, err = answer_guide(guide, args)
+            cases.append({"audience": audience, "args": args, "text": text, "is_error": err})
     return {"schema": 1, "cases": cases}
 
 
