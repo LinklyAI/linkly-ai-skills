@@ -276,6 +276,10 @@ def build_guide(sections, audience, version):
 # ---------------------------------------------------------------------------
 # Reference implementation of the tool's answers. Ports must match exactly.
 #
+# Whitespace is exactly the characters in WS, everywhere below: the runtimes'
+# own notions of whitespace disagree on a few characters (U+FEFF, U+0085,
+# U+001C-U+001F), which would make the same query answer differently.
+#
 # Terms: the query split on whitespace, lowercased, duplicates dropped, at most
 # MAX_TERMS. Matching is substring, case-insensitive, no word segmentation.
 # Score per term: 3 when it occurs in "<id> <title>", else 1 when in the body.
@@ -288,9 +292,19 @@ def build_guide(sections, audience, version):
 # ---------------------------------------------------------------------------
 
 
+WS = " \t\n\r\f\v\u00a0\u3000"
+WS_RUN = re.compile("[" + re.escape(WS) + "]+")
+
+
+def ws_trim(s):
+    return s.strip(WS)
+
+
 def query_terms(query):
     terms = []
-    for t in query.lower().split():
+    for t in WS_RUN.split(query.lower()):
+        if not t:
+            continue
         if t not in terms:
             terms.append(t)
     return terms[:MAX_TERMS]
@@ -309,7 +323,7 @@ def answer_read(guide, section_id):
 
 
 def cut(line):
-    line = line.strip()
+    line = ws_trim(line)
     if len(line) > HIT_LINE_CHARS:
         return line[:HIT_LINE_CHARS] + "…"
     return line
@@ -332,16 +346,16 @@ def answer_search(guide, query):
         if score:
             scored.append((-score, order, s))
     if not scored:
-        return guide["strings"]["no_match"].replace("{query}", query.strip()) + "\n\n" + guide["toc"]
+        return guide["strings"]["no_match"].replace("{query}", ws_trim(query)) + "\n\n" + guide["toc"]
     scored.sort(key=lambda x: (x[0], x[1]))
     hits = scored[:SEARCH_LIMIT]
-    out = [f'{len(hits)} of {len(scored)} guide sections match "{query.strip()}":']
+    out = [f'{len(hits)} of {len(scored)} guide sections match "{ws_trim(query)}":']
     for _, _, s in hits:
         out.append("")
         out.append(f"## `{s['id']}` {s['title']}")
         ranked = []
         for n, line in enumerate(s["body"].split("\n"), start=1):
-            if not line.strip():
+            if not ws_trim(line):
                 continue
             low = line.lower()
             count = sum(1 for t in terms if t in low)
@@ -368,6 +382,11 @@ CASE_QUERIES = (
     "note_save version conflict",
     "OCR transcript",
     "a b c d e f g h i j k l",
+    "time\u3000filter",
+    "\u00a0search\u00a0",
+    "time\u0085filter",
+    "\ufeffsearch",
+    "Σ ΣΑΣ İstanbul",
 )
 
 
@@ -375,7 +394,7 @@ def answer_guide(guide, args):
     """The tool call: a non-blank `read` (trimmed) wins over `search`; neither
     gives the overview. `null` counts as absent. Returns (text, is_error)."""
     read = args.get("read")
-    read = read.strip() if isinstance(read, str) else ""
+    read = ws_trim(read) if isinstance(read, str) else ""
     if read:
         return answer_read(guide, read)
     if isinstance(args.get("search"), str):
@@ -392,6 +411,8 @@ def build_cases(guides):
         first = guide["sections"][0]["id"]
         calls += [
             {"read": f"  {first} "},
+            {"read": f"\u00a0{first}\u3000"},
+            {"read": f"\ufeff{first}"},
             {"read": "no-such-section"},
             {"search": "search", "read": first},
             {"search": "search", "read": "  "},
