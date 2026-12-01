@@ -70,7 +70,7 @@ local indexed content. To search a cloud library, specify it explicitly via
 `library="cloud://owner/slug"`.
 ```
 
-A library may carry a display title in addition to its identifier; when set it appears in quotes after the name. On a **local or LAN** connection there are no cloud libraries to reach, so only the local section is returned — see ["Know what your connection reaches"](../SKILL.md#3-know-what-your-connection-reaches) before concluding the user has none.
+A library may carry a display title in addition to its identifier; when set it appears in quotes after the name. On a **local or LAN** connection there are no cloud libraries to reach, so only the local section is returned — see `connection-scope` before concluding the user has none.
 
 **When to use:** When the user asks what libraries exist, before scoping a `search` / `explore` / `find_paths` to a specific library, or to see which cloud libraries are linked. It only lists what is searchable right now — for a cloud library that is **not linked yet**, use `library_search` (below) to find it and `library_link` to link it.
 
@@ -775,9 +775,9 @@ Inline `#tags` in the body (outside code) **are** the note's tag set — the bod
 
 Publish a file or text as a **Linkly AI Page**, a web page at `https://<username>.linklyai.page/<slug>`, and get, update, list or delete the Pages the user published. This is a **write** (`readOnlyHint: false`, `destructiveHint: true`, `idempotentHint: false`, `openWorldHint: true`: what it publishes is on the open web), so clients that confirm destructive tools ask before running it.
 
-It always runs at the cloud gateway. The local and LAN desktop servers list it too and pass each call on unchanged, so it behaves the same on every connection and never uses the tunnel: over the gateway it works on the Free plan and with the Desktop offline. Through the desktop server it needs the Desktop signed in to a Linkly AI account and online. The CLI bridge (`linkly mcp`, CLI 1.2.0+) calls the gateway itself with the account signed in to the CLI, so it needs no Desktop; it lists `pages` only when that account has it, checked when the bridge starts. A Desktop that predates Linkly AI Pages does not list it (see `troubleshooting.md`).
+It always runs at the cloud gateway. The local and LAN desktop servers list it too and pass each call on unchanged, so it behaves the same on every connection and never uses the tunnel: over the gateway it works on the Free plan and with the Desktop offline. Through the desktop server it needs the Desktop signed in to a Linkly AI account and online. The CLI bridge (`linkly mcp`, CLI 1.2.0+) calls the gateway itself with the account signed in to the CLI, so it needs no Desktop; it lists `pages` only when that account has it, checked when the bridge starts. A Desktop that predates Linkly AI Pages does not list it (see `version-mismatch`).
 
-**When to use it:** the user asks to share or publish something, or wants a link to it. If they named another tool (an Artifact, Canvas or anything else), use that; producing HTML or Markdown is not a reason to use `pages`, and creating a file is not consent to publish it. Not for notes (`note_save`). How to talk to the user about it: `SKILL.md` → "Linkly AI Pages".
+**When to use it:** the user asks to share or publish something, or wants a link to it. If they named another tool (an Artifact, Canvas or anything else), use that; producing HTML or Markdown is not a reason to use `pages`, and creating a file is not consent to publish it. Not for notes (`note_save`). How to talk to the user about it: `pages`.
 
 ### Parameters
 

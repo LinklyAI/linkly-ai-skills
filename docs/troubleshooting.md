@@ -297,7 +297,7 @@ When the MCP tool definitions evolve (e.g., adding `list_libraries` / `find_path
 - New tools not visible in the AI tool (e.g. `find_paths` doesn't appear)
 - New parameters silently ignored or rejected as unknown (`modified_after`, `time_sort`, etc.)
 - Stale tool descriptions
-- Trailing `[meta] now=…` footer or top-level `_meta.now` field appearing in responses for the first time and the AI tool not understanding it (it's safe to ignore — see [Response Metadata](mcp-tools-reference.md#response-metadata))
+- Trailing `[meta] now=…` footer or top-level `_meta.now` field appearing in responses for the first time and the AI tool not understanding it (it's safe to ignore — see {{tool-responses|cli-json-output}})
 
 **Fix:** Disconnect and reconnect the MCP connection in your AI tool:
 
@@ -306,9 +306,9 @@ When the MCP tool definitions evolve (e.g., adding `list_libraries` / `find_path
 
 ### Skills version outdated
 
-This skill may be outdated — it might reference commands or parameters that no longer exist, or miss newly added features. The installed version is the `linkly-ai-skill-version` line at the bottom of `SKILL.md`.
+The installed skill only says when to use Linkly AI and points to this guide; the guide itself comes with the CLI, the desktop app and the cloud gateway, so it matches the tools you are calling. An outdated skill rarely matters. Its version is the `linkly-ai-skill-version` line at the bottom of the skill file.
 
-**Fix:** Run `linkly skills status` to compare the installed version against the latest, then `linkly skills update` to upgrade. The CLI also appends a one-line notice to tool results when an update is available; that notice is informational and safe to ignore. See the [Skills installation guide](https://linkly.ai/docs/en/use-skills) for other installation methods.
+**Fix:** Run `linkly skills status` to compare the installed version against the latest, then `linkly skills update` to upgrade. The CLI also puts a one-line notice ahead of a command's output when an update is available; that notice is informational and safe to ignore. See the [Skills installation guide](https://linkly.ai/docs/en/use-skills) for other installation methods.
 
 <!-- guide: id=troubleshooting-tips audience=all title="General troubleshooting tips" -->
 ## General Tips

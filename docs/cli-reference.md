@@ -24,7 +24,7 @@ See the [CLI installation guide](https://linkly.ai/docs/en/use-cli) for platform
 linkly list-libraries
 ```
 
-Lists all knowledge libraries with document counts. Over `--remote` this includes both local libraries (`local://<id>`) and linked cloud libraries (`cloud://<owner>/<slug>`). It shows what is searchable right now — a cloud library that is not linked yet is not listed. There is no CLI subcommand for discovering or linking cloud libraries; over `linkly mcp --remote` the bridge exposes the gateway's `library_search` / `library_link` tools for that (see `mcp-tools-reference.md`).
+Lists all knowledge libraries with document counts. Over `--remote` this includes both local libraries (`local://<id>`) and linked cloud libraries (`cloud://<owner>/<slug>`). It shows what is searchable right now — a cloud library that is not linked yet is not listed. There is no CLI subcommand for discovering or linking cloud libraries; over `linkly mcp --remote` the bridge exposes the gateway's `library_search` / `library_link` tools for that (the bridge's own `guide` tool describes them).
 
 | Option   | Description                            |
 | -------- | -------------------------------------- |
@@ -330,7 +330,7 @@ linkly pages update --url https://alicia.linklyai.page/q3-growth --reset-passwor
 linkly pages delete --url https://alicia.linklyai.page/q3-growth
 ```
 
-The `pages` tool on the command line: it publishes a file or text as a Linkly AI Page (`https://<username>.linklyai.page/<slug>`), and gets, updates, lists or deletes the user's Pages. The subcommands are the tool's actions (`save`, `list`, `get`, `update`, `delete`, `setup`) and the flags its parameters; get, update and delete need `--url`. Except for a file save and `setup` (below), the answer is printed as it comes. Actions, answers and errors: `mcp-tools-reference.md` (`pages`); when to use it and what to tell the user: `SKILL.md` ("Linkly AI Pages").
+The `pages` tool on the command line: it publishes a file or text as a Linkly AI Page (`https://<username>.linklyai.page/<slug>`), and gets, updates, lists or deletes the user's Pages. The subcommands are the tool's actions (`save`, `list`, `get`, `update`, `delete`, `setup`) and the flags its parameters; get, update and delete need `--url`. Except for a file save and `setup` (below), the answer is printed as it comes. When to use it and what to tell the user: `pages`.
 
 A `save` with `--file-path` also sends the file to the upload address its answer gives, and prints the upload's `message`: `Published: …`, `Updated: …` when it replaced the content of a Page that was already live, or `Not applied: …` when a newer version went live first; `--json` prints the whole answer: `outcome` (`published` or `superseded`), `url`, `open_url`, `manage_url`, `access` and `message`; `status` is `success`, as for every command that calls a tool. A relative path is taken from the current directory; the CLI sends the file straight to the upload address, which must start with `https://api.linkly.ai/v1/uploads/upl_`. Two cases end with an error. When `--access` meets a Page found by the same file, nothing is sent and the Page keeps its content and access, because a save never changes access: the error names the Page and who can open it; run the save again without `--access`, or change access with `linkly pages update` first. When the upload fails, the error says why and repeats the save's answer, and, when another try can work, how to send the file again (the same save; for a new Page with `--url <url>` and without `--access`, so that no second Page is made). A failed upload does not prove that nothing went live, since the answer can be lost on its way back after the file arrived: check with `linkly pages get --url <url>` before saying so.
 
@@ -457,7 +457,7 @@ linkly auth login --wait --json
 | `--restart`        | Discard a pending login and start a new one                                               |
 | `--no-browser`     | Only print the link                                                                       |
 
-Failures in `--json` mode are `{"status":"error","code":…,"message":…}`; the codes are `timeout`, `expired`, `denied`, `no_pending_login`, `login_in_progress`, `already_logged_in`, `network` — see `troubleshooting.md` for what to do with each. A successful login proves the account only: check reach with `linkly doctor --remote` (local content needs Pro and the desktop online; linked cloud libraries work on any plan).
+Failures in `--json` mode are `{"status":"error","code":…,"message":…}`; the codes are `timeout`, `expired`, `denied`, `no_pending_login`, `login_in_progress`, `already_logged_in`, `network` — see `cli-auth-fixes` for what to do with each. A successful login proves the account only: check reach with `linkly doctor --remote` (local content needs Pro and the desktop online; linked cloud libraries work on any plan).
 
 **`LINKLY_CONFIG_DIR`** moves `credentials.json` and the pending login out of `~/.linkly`. One directory holds one account: an agent serving several users gives each user their own directory. Desktop discovery (`~/.linkly/port`) is not affected. **`LINKLY_API_KEY`**, set by the user, goes before the saved key.
 

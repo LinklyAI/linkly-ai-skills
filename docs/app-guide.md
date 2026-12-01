@@ -11,7 +11,7 @@ Based on the Linkly AI documentation and the interface text of desktop 1.7.
 - **Never invent a menu, button or setting.** If a question isn't covered here, say so and point to the full docs: `https://linkly.ai/docs/en/<page>` (index of all pages: `https://linkly.ai/docs/llms.txt`).
 - **Numbers that change** (prices, quotas, model lists, file limits, download sizes) are deliberately left out. Send the user to https://linkly.ai/pricing, the web dashboard, or the in-app **Model quota** panel.
 - `Mod` below means ⌘ on macOS and Ctrl on Windows/Linux. Shortcuts listed are defaults; the user may have changed them under **Settings → Shortcuts**.
-- Connection errors from CLI / MCP calls are covered in `troubleshooting.md`; CLI commands in `cli-reference.md`; tool parameters in `mcp-tools-reference.md`. This guide doesn't repeat them.
+- Connection errors from CLI / MCP calls are covered in the troubleshooting sections (`troubleshooting-start`); commands and tool parameters start at {{cli-install|mcp-servers}}. These app sections don't repeat them.
 
 <!-- guide: id=app-map audience=all title="App map" -->
 ## 1. App map
@@ -216,7 +216,7 @@ To let an agent search a cloud library — including your own — open its web p
 **Share a file as a web page (Linkly AI Pages):** for Markdown, HTML, PDF and images. Sign in first.
 
 - **In the app:** **Library** → right-click a file → **Share to Linkly AI Pages**; also in the preview toolbar and a creation's **⋯** menu. The app uploads the file and opens its page on linkly.ai; there you set the link, title and who can see it, and click **Publish**. Nobody can open it before that. In the app's own chat, save with `pages` and give the user the link to publish it there.
-- **From another agent or the CLI:** `pages` / `linkly pages` publishes directly; see `SKILL.md` ("Linkly AI Pages").
+- **From another agent or the CLI:** `pages` / `linkly pages` publishes directly; see `pages`.
 - **First use:** set up once at `https://linkly.ai/dashboard/pages/setup`, through an agent or with `linkly pages setup`. The address is `<username>.linklyai.page`.
 - **Who can open it:** private (default, only you), public (anyone; search engines may index it) or password (Pro).
 - **Manage:** `https://linkly.ai/dashboard/pages` — title, description, access, password, delete. A published Page keeps its link.
@@ -297,8 +297,8 @@ The real address and port are in **Agent usage → View MCP connection settings*
 
 | Need                                         | Where                                                 |
 | -------------------------------------------- | ----------------------------------------------------- |
-| CLI commands and flags                       | `cli-reference.md`                                    |
-| MCP tool parameters, supported file types    | `mcp-tools-reference.md`                              |
-| Search tactics                               | `search-strategies.md`                                |
-| CLI / MCP connection errors, `linkly doctor` | `troubleshooting.md`                                  |
+| CLI commands and flags, MCP tool parameters  | {{cli-install|mcp-servers}} and the sections after it |
+| Supported file types                         | `file-types`                                          |
+| Search tactics                               | `query-crafting`, `answer-accuracy`                   |
+| CLI / MCP connection errors, `linkly doctor` | `troubleshooting-start`                               |
 | Anything else about the app                  | `https://linkly.ai/docs/llms.txt` → the matching page |
