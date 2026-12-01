@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
 # package.sh - Release script for Linkly AI Skills
-# Bumps the version in the three places that carry it, commits, tags and pushes.
-# Packaging and publishing are done by .github/workflows/release.yml, which the
-# pushed tag triggers -- building the ZIP locally as well would produce two
-# artifacts for the same version and make failures hard to attribute.
+#
+# This repository releases two things on their own tags:
+#   - the guide (guide-vX.Y.Z): the JSON the `guide` tool serves, built from the
+#     Markdown. Released whenever the text changes; scripts/release-guide.sh
+#     tags it and guide-release.yml publishes it.
+#   - the skill (vX.Y.Z): the files packaged into the skill ZIP. Released
+#     rarely, since every release prompts its users to update. This script
+#     bumps the version in the three places that carry it, commits, tags and
+#     pushes; release.yml packages and publishes it -- building the ZIP locally
+#     as well would produce two artifacts for the same version.
+#
+# The script works out which of the two changed since its last release,
+# recommends what to release, and lets you choose.
 #
 # Usage:
 #   ./scripts/package.sh          # interactive release flow
@@ -20,6 +29,15 @@ NC='\033[0m'
 # State
 CURRENT_VERSION=""
 NEW_VERSION=""
+SKILL_CHANGED=0
+GUIDE_CHANGED=0
+TARGET=""
+GUIDE_TMP=""
+
+# The files release.yml packages into the skill ZIP.
+SKILL_FILES=(SKILL.md references LICENSE)
+# The files the guide is built from.
+GUIDE_SOURCES=(SKILL.md references docs scripts/build-guide.py)
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -37,6 +55,11 @@ last_skill_tag() {
   git -C "$ROOT_DIR" tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1
 }
 
+# The newest guide release tag (guide-vX.Y.Z), or nothing.
+last_guide_tag() {
+  git -C "$ROOT_DIR" tag --list 'guide-v*' --sort=-v:refname | grep -E '^guide-v[0-9]+\.[0-9]+\.[0-9]+$' | head -1
+}
+
 # ============================================================================
 # Steps
 # ============================================================================
@@ -51,6 +74,17 @@ check_workdir() {
   fi
   print_ok "Working directory clean"
 
+  if [[ $(git -C "$ROOT_DIR" rev-parse --abbrev-ref HEAD) != "main" ]]; then
+    print_err "Release from main"
+    exit 1
+  fi
+  git -C "$ROOT_DIR" fetch --quiet --tags origin main
+  if [[ $(git -C "$ROOT_DIR" rev-parse HEAD) != $(git -C "$ROOT_DIR" rev-parse origin/main) ]]; then
+    print_err "main is not the same as origin/main; pull or push first"
+    exit 1
+  fi
+  print_ok "On main, up to date with origin"
+
   if ! command -v gh &> /dev/null; then
     print_err "gh CLI is required (brew install gh)"
     exit 1
@@ -64,8 +98,96 @@ check_workdir() {
   print_ok "Current version: $CURRENT_VERSION"
 }
 
+detect_changes() {
+  print_step "Step 2: What Changed"
+
+  local tag files
+  tag=$(last_skill_tag)
+  if [[ -z "$tag" ]]; then
+    SKILL_CHANGED=1
+    echo -e "  ${BOLD}skill${NC}: no release yet"
+  else
+    # Guide markers are HTML comments agents never act on: not a reason to
+    # prompt every user to update.
+    files=$(git -C "$ROOT_DIR" diff --name-only -I '^<!-- guide:' "$tag" HEAD -- "${SKILL_FILES[@]}")
+    if [[ -n "$files" ]]; then
+      SKILL_CHANGED=1
+      echo -e "  ${BOLD}skill${NC}: changed since $tag"
+      echo "$files" | sed 's/^/      /'
+    else
+      echo -e "  ${BOLD}skill${NC}: ${DIM}no change since $tag${NC}"
+    fi
+  fi
+
+  # Compare what the guide builds to now with what the last guide release
+  # published, built under the same version number: only content counts.
+  tag=$(last_guide_tag)
+  if [[ -z "$tag" ]]; then
+    GUIDE_CHANGED=1
+    echo -e "  ${BOLD}guide${NC}: no release yet"
+    return
+  fi
+  GUIDE_TMP=$(mktemp -d)
+  trap 'rm -rf "$GUIDE_TMP"' EXIT
+  local tmp="$GUIDE_TMP"
+  if ! gh release download "$tag" --repo LinklyAI/linkly-ai-skills --pattern 'guide-*.json' --dir "$tmp/old" > /dev/null 2>&1; then
+    print_err "Could not download the $tag release to compare with"
+    exit 1
+  fi
+  python3 "$ROOT_DIR/scripts/build-guide.py" --version "${tag#guide-v}" --out "$tmp/new" > /dev/null
+  if files=$(python3 "$ROOT_DIR/scripts/guide-changes.py" "$tmp/old" "$tmp/new"); then
+    echo -e "  ${BOLD}guide${NC}: ${DIM}same content as $tag${NC}"
+  else
+    GUIDE_CHANGED=1
+    echo -e "  ${BOLD}guide${NC}: content differs from $tag"
+    echo "$files" | sed 's/^/      /'
+  fi
+}
+
+choose_target() {
+  print_step "Step 3: Choose What to Release"
+
+  local recommended=""
+  if [[ $SKILL_CHANGED -eq 1 && $GUIDE_CHANGED -eq 1 ]]; then
+    recommended=3
+  elif [[ $SKILL_CHANGED -eq 1 ]]; then
+    recommended=2
+  elif [[ $GUIDE_CHANGED -eq 1 ]]; then
+    recommended=1
+  fi
+
+  local mark1="" mark2="" mark3=""
+  case "$recommended" in
+    1) mark1=" (recommended)" ;;
+    2) mark2=" (recommended)" ;;
+    3) mark3=" (recommended)" ;;
+  esac
+  echo "  1) guide only${mark1}"
+  echo "  2) skill only${mark2}   -- prompts every user to update the skill"
+  echo "  3) both${mark3}"
+  echo ""
+
+  local choice
+  if [[ -n "$recommended" ]]; then
+    read -r -p "  Select [1-3, Enter = $recommended]: " choice
+    choice=${choice:-$recommended}
+  else
+    echo -e "  ${DIM}Nothing changed since the last releases.${NC}"
+    read -r -p "  Select [1-3, Enter = cancel]: " choice
+    [[ -n "$choice" ]] || { echo "  Cancelled."; exit 0; }
+  fi
+
+  case "$choice" in
+    1) TARGET=guide ;;
+    2) TARGET=skill ;;
+    3) TARGET=both ;;
+    *) print_err "Invalid choice"; exit 1 ;;
+  esac
+  print_ok "Releasing: $TARGET"
+}
+
 select_version() {
-  print_step "Step 2: Select Version"
+  print_step "Skill: Select Version"
 
   IFS='.' read -r major minor patch <<< "$CURRENT_VERSION"
   local patch_ver="$major.$minor.$((patch + 1))"
@@ -89,7 +211,7 @@ select_version() {
 }
 
 show_release_notes() {
-  print_step "Step 3: Release Notes"
+  print_step "Skill: Release Notes"
 
   local last_tag notes
   last_tag=$(last_skill_tag)
@@ -118,7 +240,7 @@ update_version_in_files() {
 }
 
 confirm_and_execute() {
-  print_step "Step 4: Confirm"
+  print_step "Skill: Confirm"
   echo -e "  Version : ${BOLD}$CURRENT_VERSION -> $NEW_VERSION${NC}"
   echo -e "  Tag     : v$NEW_VERSION"
   echo -e "  Actions : bump version -> commit -> tag -> push"
@@ -177,6 +299,38 @@ confirm_and_execute() {
   echo -e "  ${DIM}https://github.com/LinklyAI/linkly-ai-skills/actions${NC}"
 }
 
+release_guide() {
+  print_step "Guide: Select Version"
+
+  local tag current
+  tag=$(last_guide_tag)
+  current=${tag#guide-v}
+  current=${current:-0.0.0}
+  IFS='.' read -r major minor patch <<< "$current"
+  echo "  1) patch  -> $major.$minor.$((patch + 1))   wording, fixes, new examples"
+  echo "  2) minor  -> $major.$((minor + 1)).0   new sections or tools"
+  echo "  3) major  -> $((major + 1)).0.0   reorganised sections, ids changed"
+  echo ""
+  local choice level
+  read -r -p "  Select [1-3]: " choice
+  case "$choice" in
+    1) level="patch" ;;
+    2) level="minor" ;;
+    3) level="major" ;;
+    *) print_err "Invalid choice"; exit 1 ;;
+  esac
+
+  print_step "Guide: Release Notes"
+  local range=()
+  [[ -n "$tag" ]] && range=("$tag..HEAD")
+  git -C "$ROOT_DIR" log ${range[@]+"${range[@]}"} --pretty=format:"- %s" --no-merges -20 -- "${GUIDE_SOURCES[@]}" | sed 's/^/  /'
+  echo ""
+  echo -e "  ${DIM}Tag it after the features it describes have shipped: the gateway serves it within minutes.${NC}"
+  echo ""
+
+  bash "$ROOT_DIR/scripts/release-guide.sh" "$level"
+}
+
 # ============================================================================
 # Main
 # ============================================================================
@@ -186,6 +340,14 @@ echo -e "${BOLD}Linkly AI Skills Release${NC}"
 echo "────────────────────────"
 
 check_workdir
-select_version
-show_release_notes
-confirm_and_execute
+detect_changes
+choose_target
+if [[ $TARGET == skill || $TARGET == both ]]; then
+  select_version
+  show_release_notes
+  confirm_and_execute
+fi
+# After the skill, so the guide tag sits on the release commit.
+if [[ $TARGET == guide || $TARGET == both ]]; then
+  release_guide
+fi

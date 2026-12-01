@@ -191,7 +191,8 @@ The same text also ships as the `guide` tool of the Linkly AI CLI (`linkly guide
 
 - `<!-- guide: id=… audience=… -->` lines above headings cut the files into sections. `audience` is any of `cli`, `desktop`, `gateway`, or `all` / `mcp` for short. `docs/overview.*.md` holds the introduction each audience sees first.
 - `scripts/build-guide.py` builds one JSON file per audience into `dist/guide/`, plus `guide-cases.json`: the exact answers every implementation of the tool must give. CI runs it on every pull request.
-- The guide is released on its own `guide-v*` tags (`scripts/release-guide.sh`), so documentation updates never change the skill's version. Update the text when a feature merges; tag after the feature has shipped.
+- The guide is released on its own `guide-v*` tags, so documentation updates never change the skill's version. Update the text when a feature merges; tag after the feature has shipped.
+- `scripts/package.sh` releases both: it compares the guide with the last guide release and the skill's files with the last skill release, recommends what to release (guide, skill or both) and lets you choose.
 
 ## Compatibility
 
