@@ -68,15 +68,32 @@ STRINGS = {
 }
 
 # The skill links its reference files by name. Those files are not part of the
-# guide, so the builder points at the guide's own groups instead.
+# guide, so the builder points at the guide's own groups instead, per audience:
+# the CLI's guide has no tool sections and the MCP guides no CLI sections.
 FILE_REFERENCES = {
-    "SKILL.md": "the Basics sections of this guide",
-    "cli-reference.md": "the CLI sections of this guide (`cli-*`)",
-    "mcp-tools-reference.md": "the tool sections of this guide (`tool-*`)",
-    "search-strategies.md": "the search strategy sections of this guide",
-    "troubleshooting.md": "the troubleshooting sections of this guide",
-    "guide.md": "the app sections of this guide (`app-*`)",
+    "SKILL.md": {"cli": "the Basics sections of this guide", "mcp": "the Basics sections of this guide"},
+    "cli-reference.md": {
+        "cli": "the CLI sections of this guide (`cli-*`)",
+        "mcp": "the `linkly` CLI's own guide (`linkly guide`)",
+    },
+    "mcp-tools-reference.md": {
+        "cli": "the MCP server's own guide (its `guide` tool)",
+        "mcp": "the tool sections of this guide (`tool-*`)",
+    },
+    "search-strategies.md": {
+        "cli": "the search strategy sections of this guide",
+        "mcp": "the search strategy sections of this guide",
+    },
+    "troubleshooting.md": {
+        "cli": "the troubleshooting sections of this guide",
+        "mcp": "the troubleshooting sections of this guide",
+    },
+    "guide.md": {"cli": "the app sections of this guide (`app-*`)", "mcp": "the app sections of this guide (`app-*`)"},
 }
+
+# `{{a|b}}` in the text: the first of these section ids that the audience has.
+ALTERNATIVES = re.compile(r"\{\{([a-z0-9|-]+)\}\}")
+BACKTICKED = re.compile(r"`([a-z0-9]+(?:-[a-z0-9]+)*)(-\*)?`")
 
 MAX_SECTION_BYTES = 16 * 1024
 MAX_OVERVIEW_BYTES = 3 * 1024
@@ -118,12 +135,35 @@ def parse_marker(text, where):
     return {"id": attrs["id"], "audience": [a for a in AUDIENCES if a in audience], "title": attrs.get("title")}
 
 
-def rewrite_references(text):
-    # [label](file.md#anchor) and [label](#anchor) -> label
-    text = re.sub(r"\[([^\]]+)\]\((?:[\w./-]*\.md)?#[^)]*\)", r"\1", text)
+def strip_anchor_links(text):
+    # [label](file.md#anchor) and [label](#anchor) -> label: headings are not
+    # anchors once the files are cut into sections.
+    return re.sub(r"\[([^\]]+)\]\((?:[\w./-]*\.md)?#[^)]*\)", r"\1", text)
+
+
+def resolve_references(section, audience, mine, everywhere):
+    """The body as `audience` reads it: file names and `{{a|b}}` alternatives
+    turned into sections it has. Fails on a reference to a section it lacks."""
+    kind = "cli" if audience == "cli" else "mcp"
+    text = section["body"]
     for name, replacement in FILE_REFERENCES.items():
-        text = text.replace(f"`references/{name}`", replacement)
-        text = text.replace(f"`{name}`", replacement)
+        text = text.replace(f"`references/{name}`", replacement[kind])
+        text = text.replace(f"`{name}`", replacement[kind])
+
+    def pick(m):
+        for ref in m.group(1).split("|"):
+            if ref in mine:
+                return f"`{ref}`"
+        raise BuildError(f"section {section['id']} ({audience}): none of {m.group(1)} is in this guide")
+
+    text = ALTERNATIVES.sub(pick, text)
+    for m in BACKTICKED.finditer(text):
+        name, wildcard = m.group(1), m.group(2)
+        if wildcard:
+            if not any(i.startswith(name + "-") for i in mine):
+                raise BuildError(f"section {section['id']} ({audience}): no `{name}-*` sections in this guide")
+        elif name in everywhere and name not in mine:
+            raise BuildError(f"section {section['id']} ({audience}): `{name}` is not in this guide")
     return text
 
 
@@ -213,24 +253,27 @@ def collect_sections():
         for (start, delta), end in zip(chunks, bounds[1:]):
             out.extend(shift_headings(lines[start:end], delta))
         body = "\n".join(tidy(out))
-        body = rewrite_references(body)
-        s["body"] = body
+        s["body"] = strip_anchor_links(body)
     return sections
 
 
 def validate(sections):
     for s in sections:
-        size = len(s["body"].encode("utf-8"))
-        if size > MAX_SECTION_BYTES:
-            raise BuildError(f"section {s['id']} is {size} bytes (max {MAX_SECTION_BYTES}); split it")
-        if not s["body"]:
-            raise BuildError(f"section {s['id']} is empty")
-        leftover = re.findall(r"`?(?:references/)?[\w-]+\.md`?", s["body"])
-        leftover = [x for x in leftover if x.strip("`").split("/")[-1] in FILE_REFERENCES]
-        if leftover:
-            raise BuildError(f"section {s['id']} still names a skill file: {leftover}")
         if "<!-- guide:" in s["body"]:
             raise BuildError(f"section {s['id']} contains a marker inside a code block")
+
+
+def validate_body(s):
+    """Checks on a section as one audience reads it."""
+    size = len(s["body"].encode("utf-8"))
+    if size > MAX_SECTION_BYTES:
+        raise BuildError(f"section {s['id']} is {size} bytes (max {MAX_SECTION_BYTES}); split it")
+    if not s["body"]:
+        raise BuildError(f"section {s['id']} is empty")
+    leftover = re.findall(r"`?(?:references/)?[\w-]+\.md`?", s["body"])
+    leftover = [x for x in leftover if x.strip("`").split("/")[-1] in FILE_REFERENCES]
+    if leftover:
+        raise BuildError(f"section {s['id']} still names a skill file: {leftover}")
 
 
 def strings_for(audience):
@@ -251,7 +294,15 @@ def toc(sections):
 
 
 def build_guide(sections, audience, version):
-    mine = [s for s in sections if audience in s["audience"]]
+    everywhere = {s["id"] for s in sections}
+    ids = {s["id"] for s in sections if audience in s["audience"]}
+    mine = [
+        {**s, "body": resolve_references(s, audience, ids, everywhere)}
+        for s in sections
+        if audience in s["audience"]
+    ]
+    for s in mine:
+        validate_body(s)
     with open(os.path.join(ROOT, OVERVIEW_FILES[audience]), encoding="utf-8") as f:
         intro = f.read().strip()
     contents = toc(mine)
@@ -386,6 +437,7 @@ CASE_QUERIES = (
     "time\u0085filter",
     "\ufeffsearch",
     "Σ ΣΑΣ İstanbul",
+    "$& $1 $$",
 )
 
 
@@ -413,6 +465,7 @@ def build_cases(guides):
             {"read": f"\u00a0{first}\u3000"},
             {"read": f"\ufeff{first}"},
             {"read": "no-such-section"},
+            {"read": "$&"},
             {"search": "search", "read": first},
             {"search": "search", "read": "  "},
         ]

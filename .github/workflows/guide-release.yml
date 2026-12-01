@@ -23,6 +23,11 @@ on:
 permissions:
   contents: write
 
+# One guide release at a time, so two tags cannot race for the rolling copy.
+concurrency:
+  group: guide-release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -57,9 +62,16 @@ jobs:
           VERSION="${{ steps.version.outputs.version }}"
           rclone copy dist/guide "r2:linkly-updater/skills/guide/v${VERSION}/"
 
+      # Re-running an older tag must not roll the rolling copy back: it is
+      # replaced only by a version at least as new as the one it holds.
       - name: Upload rolling copies to R2
         run: |
           VERSION="${{ steps.version.outputs.version }}"
+          CURRENT=$(rclone cat "r2:linkly-updater/skills/guide/latest.json" 2>/dev/null | jq -r '.version // empty' || true)
+          if [ -n "$CURRENT" ] && [ "$(printf '%s\n%s\n' "$CURRENT" "$VERSION" | sort -V | tail -1)" != "$VERSION" ]; then
+            echo "Rolling copy is $CURRENT, newer than $VERSION: left as it is"
+            exit 0
+          fi
           rclone copy dist/guide "r2:linkly-updater/skills/guide/latest/"
           jq -n --arg v "$VERSION" '{version: $v}' > latest.json
           rclone copyto latest.json "r2:linkly-updater/skills/guide/latest.json"
