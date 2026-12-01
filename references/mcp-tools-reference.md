@@ -1,3 +1,4 @@
+<!-- guide: id=mcp-servers audience=mcp title="MCP servers and their tools" -->
 # Linkly AI MCP Tools Reference
 
 The Linkly AI desktop MCP server exposes nine tools: seven read-only document tools (`list_libraries`, `explore`, `find_paths`, `search`, `outline`, `grep`, `read`), one enumeration tool (`list`), and one write tool (`note_save`). The cloud gateway exposes those nine plus two **cloud-only** tools: `library_search` (read-only catalog search) and `library_link` (a write: it links a cloud library to the account, or with `action: "unlink"` removes a link the user named; marked destructive) — see their sections below. Both servers may also list [`pages`](#pages-linkly-ai-pages), a write tool that publishes a file or text as a web page (Linkly AI Pages); it always runs at the cloud gateway, and the desktop server passes calls on to it. Local documents require the Linkly AI desktop app to be running with its MCP server enabled; linked cloud libraries are served directly by the cloud gateway and stay reachable even when the desktop is offline.
@@ -8,6 +9,7 @@ The Linkly AI desktop MCP server exposes nine tools: seven read-only document to
 
 **`list` is the one tool whose backend depends on its arguments.** `scope="folder"`, `scope="notes"` and a `local://` library are answered by the Desktop; `scope="library"` with a `cloud://owner/slug` is answered by the gateway itself — available on the Free plan, and unaffected by the Desktop being offline.
 
+<!-- guide: id=tool-responses audience=mcp title="Response metadata and size fields" -->
 ## Response Metadata
 
 Every successful tool response carries the wallclock time so callers can compute relative dates ("last 7 days", "after July 1, 2024", "in 2024") without relying on training cutoffs:
@@ -33,6 +35,7 @@ On a supporting Desktop, `read` always returns `char_count` for local documents,
 
 In Markdown output a supporting Desktop labels the two fields `Words` and `Characters`. Cloud-library `outline` still renders `word_count` as `N字` — that number is the word count, not a character count.
 
+<!-- guide: id=tool-list-libraries audience=mcp title="list_libraries tool" -->
 ## list_libraries
 
 List all knowledge libraries available to the user. Returns **both** local libraries (cataloged on the user's Desktop) and cloud libraries (linked via Linkly Web), plus a note on the default search scope. Local libraries are addressed as `local://<library-id>`; cloud libraries as `cloud://<owner>/<slug>`. This is how you discover which cloud libraries are linked before scoping a `search` / `explore` / `find_paths` call.
@@ -71,6 +74,7 @@ A library may carry a display title in addition to its identifier; when set it a
 
 **When to use:** When the user asks what libraries exist, before scoping a `search` / `explore` / `find_paths` to a specific library, or to see which cloud libraries are linked. It only lists what is searchable right now — for a cloud library that is **not linked yet**, use `library_search` (below) to find it and `library_link` to link it.
 
+<!-- guide: id=tool-library-search audience=gateway title="library_search tool (cloud gateway only)" -->
 ## library_search (cloud gateway only)
 
 Search the **catalog** of cloud knowledge libraries — including libraries the user has not linked yet — by title, description or owner username, optionally filtered by category. Read-only: nothing is linked, starred or changed. Available on the `linkly-ai-cloud` server and `linkly mcp --remote`; never on a local / LAN connection.
@@ -107,6 +111,7 @@ JSON fields per entry: `library` (the exact `cloud://owner/slug` to pass to othe
 
 Visibility: Public and Showcase libraries are always listed. Private libraries appear only to their owner and invited readers — other users never see them, not even in `total`. `is_linked: true` means the library is already searchable: do **not** link it again (an explicit `action: "link"`, an omitted action and `null` all mean link). `action: "unlink"` on such a library is still fine when the user has named it as the one to release ("replace A with B" is enough; a mere mention of A is not).
 
+<!-- guide: id=tool-library-link audience=gateway title="library_link tool (cloud gateway only)" -->
 ## library_link (cloud gateway only)
 
 Link a cloud library to the account so it becomes searchable through this MCP server — or, with `action: "unlink"`, remove one the user named (see **Unlink** below). Linking: the library appears in `list_libraries` immediately and `search` / `explore` / `list` accept its `cloud://owner/slug` right away. Same rules as the **Link** button on the website. This is a **write** (`readOnlyHint: false`, `destructiveHint: true` because the same tool can unlink, `idempotentHint: true`); the other writers are `note_save` and `pages`. Clients that confirm destructive tools will ask before running it.
@@ -145,6 +150,7 @@ Remove a cloud library from the account's linked set: it disappears from `list_l
 
 **Errors:** `not_found` (`-32002`) — no such active library, **or** a private library the user cannot see; confirm the reference with `list_libraries` and, if it is not there, tell the user it is not linked to this account. `execution_failed` (`-32000`) — transient, retry later. `-32602` — invalid arguments (`data.reason` explains, e.g. an `action` other than `link` / `unlink`).
 
+<!-- guide: id=tool-explore audience=mcp title="explore tool" -->
 ## explore
 
 Get a bird's-eye overview of all indexed documents or a specific library. Returns document type distribution, directory structure with file counts and median word counts, and top keywords with source attribution.
@@ -168,6 +174,7 @@ Returns a Markdown-formatted overview with four sections:
 
 **When to use:** When the user wants to understand what's in their knowledge base, wants an overview of themes, asks about recent changes, or doesn't yet know what to search for. Use the keywords, directory names, and recent activity from the output to formulate targeted search queries.
 
+<!-- guide: id=tool-analyze audience=mcp title="analyze tool" -->
 ## analyze
 
 Count and measure the user's indexed files. Returns JSON computed from the index on each call; no document is opened. The summary always comes back; `sections` adds groups of statistics. Recent Desktops only: an older one answers `Unknown tool`.
@@ -211,6 +218,7 @@ There is no `output_format`: the answer is always JSON.
 
 **When to use:** counting and measuring questions ("how many PDFs", "which folders take the most space", "find my duplicate files") and reports or charts about the files. Not for finding or reading a document: it reports keywords and titles, not what documents say.
 
+<!-- guide: id=tool-find-paths audience=mcp title="find_paths tool" -->
 ## find_paths
 
 Locate real folder paths in the indexed documents by fuzzy keyword matching on the file path. Returns top folder candidates with file counts so the caller can pick a `path_glob` for a follow-up `search` call. Works on both local and cloud libraries; candidates from a cloud library carry the source library reference (`cloud://<owner>/<slug>`) — pass it as `library` on the follow-up `search` so the glob is scoped to the right backend.
@@ -281,6 +289,7 @@ Response (JSON mode):
 
 The follow-up `search` call would then use `path_glob: "*xinWeChat*"` to scope the actual content query.
 
+<!-- guide: id=tool-search audience=mcp title="search tool: parameters" -->
 ## search
 
 Search indexed documents with a natural-language question — across all your local content, or scoped to a specific local or cloud library. The user's own annotations on clips are searched too — see [User annotations](#user-annotations) below.
@@ -301,6 +310,7 @@ Search indexed documents with a natural-language question — across all your lo
 | `tags`            | `string[]` | No       | —           | Return only documents carrying **all** the given note tags (AND semantics). Tags are normalized: a leading `#` is stripped and ASCII is lowercased. For OR, issue one call per tag and union the results. Most useful with `scope="notes"`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `output_format`   | `string`   | No       | —           | Set to `"json"` for structured JSON output                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
+<!-- guide: id=tool-search-response audience=mcp title="search tool: response and user annotations" -->
 ### Response Fields (JSON mode)
 
 | Field     | Type     | Description                        |
@@ -360,6 +370,7 @@ Each hit is a document the user annotated with words like these. `read` its firs
 
 In Markdown mode, a judged item shows `- Verdict: related (0.91)` under `- Relevance:` (`- Answer probability: 0.91` when the model version is not validated yet), and a `>` note under the header says whether the results were re-ranked, skipped, or have no answer.
 
+<!-- guide: id=tool-outline audience=mcp title="outline tool" -->
 ## outline
 
 Get metadata and structural outlines of documents by their IDs. Works the same on local and cloud documents; just keep each call to a single backend — see the `doc_ids` constraint below.
@@ -410,6 +421,7 @@ The `outline_text` field contains a tree structure with node IDs and line ranges
 
 Use node IDs (e.g. `"1.2"`, `"2"`) with the `expand` parameter to drill into specific sections. Use line ranges with the `read` tool's `offset` and `limit` parameters to read that section. For example, to read section `[L30-50]`, use `offset=30` and `limit=21` (50 - 30 + 1 = 21 lines).
 
+<!-- guide: id=tool-grep audience=mcp title="grep tool" -->
 ## grep
 
 Locate specific lines within a single document by regex pattern. Fastest when you know the exact wording; write the pattern in the document's language. Use after `search` to pinpoint exact positions of names, dates, terms, identifiers, or any pattern — then `read` the whole section around the hit. If matches exceed `limit`, the answer may be in the rest: narrow the pattern, page with `offset`, or use `outline`. Works on all document types, including the text derived from images and scanned PDFs (OCR) and from audio and video (transcripts). The `doc_id` parameter takes a single ID — to scan multiple documents, call grep once per `doc_id`.
@@ -469,6 +481,7 @@ Matching lines are shown with a `>` marker and line numbers:
 
 Use the line numbers with `read --offset` to see more surrounding context.
 
+<!-- guide: id=tool-read audience=mcp title="read tool: parameters" -->
 ## read
 
 Read document content by ID with line-based pagination.
@@ -486,6 +499,7 @@ Read document content by ID with line-based pagination.
 | `include_image`      | `boolean` | No       | `false`      | Also return the image itself as an MCP image content block, after the text. Image documents only (png / jpeg / bmp / webp); resized to a long edge of at most 1568 px and about 1.15 megapixels (≈1,600 tokens), re-encoded without metadata, attached only when `offset` is 1. `null` = omitted. Not available for **cloud** documents. Needs a client that accepts image results.                                                                                                                                                                                                                                                                                                         |
 | `image`              | `string`  | No       | —            | ID of an image inside the document, as its placeholder in the text shows it (`[Image p3-1]` = page 3, first image). Returns only that image as an MCP image content block (resized, metadata stripped) plus any text printed in it, instead of the text; `offset` and `limit` are ignored. One image per call. `null` = omitted. **Cloud** documents keep no such images: they return their text as usual, with a notice in place of the image. Needs a client that accepts image results.                                                                                                                                                                                                  |
 
+<!-- guide: id=tool-read-response audience=mcp title="read tool: response and user annotations" -->
 ### Response Fields (JSON mode)
 
 | Field               | Type      | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -578,6 +592,7 @@ JSON (`output_format: "json"`), top-level `annotations`:
 
 **Keep the two voices apart.** The body and the quoted passages are what the _source_ says; an annotation's `text` is what the _user_ thinks about it. When you summarize or answer from an annotated clip, attribute each accordingly ("the article claims X; you noted that the figure is unsourced") — never fold a note back into the article's position.
 
+<!-- guide: id=tool-list audience=mcp title="list tool: scopes and parameters" -->
 ## list
 
 Enumerate the contents of a container. Unlike `search`, it does **no** full-text matching and applies no relevance ranking — it lists and paginates. Use it when the user's question is about a container ("what's in this folder", "list that library", "what notes do I have"); use `search` when it's about a topic.
@@ -638,6 +653,7 @@ Every optional parameter accepts an explicit `null` as equivalent to omitting it
 
 Page order equals sort direction, and every sort ends with a deterministic file-path tiebreaker, so `offset` pagination is stable across calls. When you report results, say which slice you saw.
 
+<!-- guide: id=tool-list-response audience=mcp title="list tool: responses and errors" -->
 ### Response — folder / library
 
 JSON mode returns `scope`, `target` (the resolved container, echoed back), `total`, `items`, `offset`, `limit`, `has_more`, plus `readme` and `hint` when they apply. Markdown mode renders the same data as `# List (<scope>)`, a `Showing N of T files (sort: …, offset: …) — target: …` header, and one `##` block per item.
@@ -716,6 +732,7 @@ When you list a local directory by explicit `path` (`scope="folder"`, or a local
 
 **When to use:** the user asks what is inside a container they can name — a folder, a library, or their notes. To find things by topic instead, use `search`. To get a thematic overview of the whole knowledge base rather than a file list, use `explore`.
 
+<!-- guide: id=tool-note-save audience=mcp title="note_save tool" -->
 ## note_save
 
 Create or rewrite one of the user's local Markdown notes. **Besides `pages` (which publishes to the web, see below), this is the only write tool on local / LAN connections.** On the cloud gateway, `library_link` also writes: it adds a cloud library connection to the account, or (with `action: "unlink"`) removes one the user named. All remaining tools in this reference are read-only.
@@ -753,6 +770,7 @@ Inline `#tags` in the body (outside code) **are** the note's tag set — the bod
 
 `NOTE_INVALID_INPUT`, `NOTE_NOT_FOUND`, `NOTE_DUPLICATE_ID`, `NOTE_VERSION_CONFLICT`, `NOTE_OUTSIDE_ROOT`, `NOTE_PARSE_ERROR`, `NOTE_IO_ERROR`.
 
+<!-- guide: id=tool-pages audience=mcp title="pages tool: parameters and actions" -->
 ## pages (Linkly AI Pages)
 
 Publish a file or text as a **Linkly AI Page**, a web page at `https://<username>.linklyai.page/<slug>`, and get, update, list or delete the Pages the user published. This is a **write** (`readOnlyHint: false`, `destructiveHint: true`, `idempotentHint: false`, `openWorldHint: true`: what it publishes is on the open web), so clients that confirm destructive tools ask before running it.
@@ -791,6 +809,7 @@ Every optional parameter accepts an explicit `null` (same as omitting it). A par
 - **`list`** gives each Page's title, link, type, access and status: `pending` (waiting for an upload or for publishing at linkly.ai), `published` (with the last publish date) or `taken_down`. Pending Pages come first, then the most recently published.
 - **`delete`** deletes the Page at `url`: the link stops working within about a minute, and the address is not reused. Only for a Page the user named.
 
+<!-- guide: id=tool-pages-upload audience=mcp title="pages tool: uploading a file and errors" -->
 ### Uploading the file
 
 PUT the file's raw bytes — not multipart, not base64 — with a `Content-Length` header (`linkly pages save --file-path` does this by itself):
@@ -845,6 +864,7 @@ Through the desktop server the Desktop answers some cases itself: not signed in 
 
 Limits: Free 8 MB per file and 50 Pages; Pro 100 MB per file and 1,000 Pages. On Pro, Markdown and SVG files, and `content`, stop at 16 MiB. The upload steps of `save` give the limit (and Pro's, on Free).
 
+<!-- guide: id=file-types audience=all title="Supported document types" -->
 ## Supported Document Types
 
 | Type         | `doc_types` value | Extensions                                      | Outline Support                      |

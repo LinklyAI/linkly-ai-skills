@@ -6,3 +6,5 @@ scripts/
 LICENSE
 README.md
 *.zip
+docs/
+dist/

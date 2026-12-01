@@ -1,0 +1,21 @@
+# Guide check — builds the guide JSON on every PR and push to main, so a broken
+# marker, an oversized section or a stale file reference fails here instead of
+# at release time.
+
+name: Guide check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the guide
+        run: python3 scripts/build-guide.py --check

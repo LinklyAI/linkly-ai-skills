@@ -1,3 +1,4 @@
+<!-- guide: id=app-guide audience=all title="About the app sections" -->
 # Linkly AI App Guide
 
 How to use the Linkly AI desktop app itself: where things are, how to do common tasks, and what to check when something doesn't work. Read this when the user asks about the app ("how do I give you access to my files", "where is the setting for…", "why can't it find…", "how do I connect ChatGPT") rather than about the content of their documents.
@@ -12,6 +13,7 @@ Based on the Linkly AI documentation and the interface text of desktop 1.7.
 - `Mod` below means ⌘ on macOS and Ctrl on Windows/Linux. Shortcuts listed are defaults; the user may have changed them under **Settings → Shortcuts**.
 - Connection errors from CLI / MCP calls are covered in `troubleshooting.md`; CLI commands in `cli-reference.md`; tool parameters in `mcp-tools-reference.md`. This guide doesn't repeat them.
 
+<!-- guide: id=app-map audience=all title="App map" -->
 ## 1. App map
 
 **Main window** (opens with `Mod+K`, or left-click the tray icon / Dock icon):
@@ -37,6 +39,7 @@ Based on the Linkly AI documentation and the interface text of desktop 1.7.
 
 **Global shortcuts:** Launcher (**Search**) `Mod+L`, main window `Mod+K`. Installs upgraded from older versions may still use the old Launcher default `Mod+Shift+L`. Both are set in **Settings → Shortcuts**.
 
+<!-- guide: id=app-getting-started audience=all title="Getting started with the app" -->
 ## 2. Getting started
 
 **Install:** download from https://linkly.ai. macOS `.dmg` (drag **LinklyAI** to Applications), Windows `.exe`, Linux AppImage (x86_64 / arm64; `chmod +x`, needs a recent glibc — see the FAQ page). An agent can guide the whole setup: send it `Set up https://linkly.ai/docs/en/agent-setup.md`.
@@ -52,6 +55,7 @@ There is no sign-in step. Indexing, search, notes, the Launcher and local MCP al
 
 **After install** the app downloads its semantic-search and OCR models in the background. Keyword search works immediately; semantic search starts once the download and indexing finish (section 4).
 
+<!-- guide: id=app-folders audience=all title="Giving Linkly AI access to your files" -->
 ## 3. Giving Linkly AI access to your files
 
 If no folders were ticked in the wizard, only the sample files are indexed — the most common reason "it can't see my files".
@@ -66,6 +70,7 @@ If no folders were ticked in the wizard, only the sample files are indexed — t
 
 Agents connect separately — see section 12. Adding a folder in the app is what makes its files available to every connected agent.
 
+<!-- guide: id=app-indexing audience=all title="Indexing" -->
 ## 4. Indexing
 
 **Where to watch progress:** Index management → **Index** tab. Statuses: **Preparing**, **Scanning**, **Processing**, **Watching** (done, watching for changes), **Paused**, **Error**. Indexing happens in layers: file names (seconds) → full text / keywords → semantic vectors. Search works throughout, but results are incomplete until **Watching**.
@@ -95,6 +100,7 @@ Agents connect separately — see section 12. Adding a folder in the app is what
 
 **GPU:** **Advanced → Hardware → Hardware acceleration** (on by default). Windows/Linux use a discrete GPU for semantic indexing; on Apple silicon it only affects OCR layout analysis. After a GPU crash the app falls back to the CPU and offers **Try the GPU again**.
 
+<!-- guide: id=app-index-scope audience=all title="Choosing what gets indexed" -->
 ## 5. Choosing what gets indexed
 
 - **File types:** Index management → **Rules → File types**. Groups **Documents** (PDF, Word documents, Markdown and plain text, Web pages, E-books, Spreadsheets, Presentations) and **Images, audio and video**. All on by default. Turning a type off removes those files from the index about a minute later (files on disk untouched).
@@ -105,6 +111,7 @@ Agents connect separately — see section 12. Adding a folder in the app is what
 - An agent can draft rule text for the user to paste into the editor. Don't edit `config.json` directly.
 - Notes, clips and canvas files in the Linkly AI Space are always indexed regardless of these rules.
 
+<!-- guide: id=app-file-search audience=all title="Finding files in the app" -->
 ## 6. Finding files yourself
 
 **Launcher** (`Mod+L`, or tray → **Search**): a Spotlight-style search over local indexed files, keyword and semantic combined (a query in one language can find documents in another).
@@ -126,6 +133,7 @@ Agents connect separately — see section 12. Adding a folder in the app is what
 2. **Found, no badge, but its content isn't matched** → a switch is off (OCR, audio/video transcription), it is still queued, or (macOS) it is a legacy `.doc` — re-save as `.docx`.
 3. **Not found** → its folder was never added (**Library → Add folder**), its type is off or excluded (**Rules**), it sits in a built-in ignored folder, or the format isn't supported (e.g. `.htm`, `.avi`).
 
+<!-- guide: id=app-chat audience=all title="AI chat (Ask)" -->
 ## 7. AI chat (Ask)
 
 **Open:** sidebar **Ask**, tray → **Ask AI**, or `Tab` from the Launcher. `Mod+N` starts a new chat. Chats are kept locally with no automatic deletion; rename or delete from **⋯** on a chat in **Chat history**.
@@ -151,6 +159,7 @@ Agents connect separately — see section 12. Adding a folder in the app is what
 
 **Privacy:** with official or other cloud models, your messages and the document excerpts the AI retrieved are sent to that provider (official models go through Linkly's servers to providers with zero data retention). With a local model, nothing leaves the computer. Sensitive values in what the chat reads are hidden by default (section 14).
 
+<!-- guide: id=app-notes audience=all title="Notes in the app" -->
 ## 8. Notes
 
 - **Open:** sidebar **Note**, or `Mod+Shift+N` in the main window. Card notes on a timeline; each is a Markdown file in `~/LinklyAI/Notes/YYYY-MM/`.
@@ -162,6 +171,7 @@ Agents connect separately — see section 12. Adding a folder in the app is what
 - **Agents** write notes with `note_save` (shown with an **Agent** badge); there is no delete tool. Notes stay local and are never synced to the cloud on their own.
 - No pin, archive or export features; to export, copy the `.md` file.
 
+<!-- guide: id=app-clipper audience=all title="Browser clipper (Linkly AI Clipper)" -->
 ## 9. Browser clipper (Linkly AI Clipper)
 
 - Chrome Web Store extension (also Edge, Brave; no Firefox). Saves the current page as clean Markdown with images; also video subtitles and ChatGPT / Claude conversations. No sign-in needed.
@@ -171,6 +181,7 @@ Agents connect separately — see section 12. Adding a folder in the app is what
 - **In the app:** sidebar **Clips** → browse, read, **Chat with this clip**, **Open clips folder**. While reading, select text to **Highlight** or **Annotate**, or **Add a comment on the whole clip**; annotations are searchable and agents see them with the clip. Right-click a clip to delete it.
 - Pages are processed in the browser; translation and AI outline use Chrome's on-device model.
 
+<!-- guide: id=app-creations audience=all title="Creations" -->
 ## 10. Creations
 
 Collects the files local AI agents produce and keeps a copy in the library: Claude Code, Claude Desktop, ChatGPT (Codex), WorkBuddy, Antigravity, QwenWork and Doubao Work. Which of them, and which file types, are chosen when you start collecting and later in **Settings → Creations**; agents that aren't installed show **Not detected**.
@@ -183,6 +194,7 @@ Collects the files local AI agents produce and keeps a copy in the library: Clau
 - **Delete** removes the copy, and that file isn't collected again. Deleting the original doesn't touch the copy.
 - **A file isn't there:** it is in a git repository, its type is off in **Settings → Creations**, it is too large, or it was produced while Linkly AI wasn't running.
 
+<!-- guide: id=app-libraries-sharing audience=all title="Libraries and sharing" -->
 ## 11. Libraries and sharing
 
 **Local library** — an optional named group of folders for scoped search (and the unit that can be pushed to the cloud). Adding already-indexed folders doesn't re-index.
@@ -210,6 +222,7 @@ To let an agent search a cloud library — including your own — open its web p
 - **Manage:** `https://linkly.ai/dashboard/pages` — title, description, access, password, delete. A published Page keeps its link.
 - **"Linkly AI Pages isn't available yet."** or no such menu: update the app and sign in; if it stays, it isn't available for this account. Limits: https://linkly.ai/pricing.
 
+<!-- guide: id=app-connect-agents audience=all title="Connecting AI apps and agents" -->
 ## 12. Connecting AI apps and agents
 
 **Pick the path by where the AI app runs and what it should reach:**
@@ -239,6 +252,7 @@ The real address and port are in **Agent usage → View MCP connection settings*
 
 **Supported apps** (setup page: `https://linkly.ai/docs/en/integration/use-in-<app>`): Claude (claude.ai) `use-in-claude`, Claude Desktop / Cowork `use-in-cowork`, ChatGPT `use-in-chatgpt`, Claude Code `use-in-claude-code`, Codex `use-in-codex`, Cursor `use-in-cursor`, Windsurf `use-in-windsurf`, GitHub Copilot `use-in-github-copilot`, Gemini CLI `use-in-gemini-cli`, Kimi Code `use-in-kimi-code`, ZCode `use-in-zcode`, OpenClaw `use-in-openclaw`, Cherry Studio `use-in-cherry-studio`, Raycast (stdio only) `use-in-raycast`, LM Studio `use-in-lm-studio`, WorkBuddy `use-in-workbuddy`, QoderWork `use-in-qoderwork`, QwenPaw `use-in-qwenpaw`, n8n `use-in-n8n`, Dify `use-in-dify`. Any other MCP client: use the table above.
 
+<!-- guide: id=app-account-plans audience=all title="Account and plans" -->
 ## 13. Account and plans
 
 - **Sign in:** **Settings → Account → Sign In** opens the browser; check that the code on the page matches the app's and click **Authorize**. **Copy link** lets you authorize on another device. Web sign-in uses Google, GitHub, Notion or an email code; the first sign-in asks for a display name and a username (it appears in cloud library and Linkly AI Pages addresses and can't be changed later).
@@ -249,6 +263,7 @@ The real address and port are in **Agent usage → View MCP connection settings*
 - **Subscribe** on the pricing page; **cancel** via dashboard avatar menu → **My subscription**.
 - Multiple computers: sign in on each; quota is per account. Custom model providers are set up per computer.
 
+<!-- guide: id=app-data-privacy audience=all title="Data, privacy and maintenance" -->
 ## 14. Data, privacy and maintenance
 
 **What stays local:** original files (never modified), the search and vector indexes, chats, notes, logs, and local models. Anonymous usage statistics (counts, version, OS, a random device ID — never content, file names or queries) are on by default; turn off in **Settings → About → User Experience Improvement Program**. Content leaves the machine only through features that send it: cloud models (section 7), cloud OCR, transcription, embedding and Enhanced ranking when switched on, cloud libraries and Linkly AI Pages.

@@ -32,6 +32,11 @@ print_ok() { echo -e "  ${GREEN}✓${NC} $1"; }
 print_err() { echo -e "  ${RED}✗${NC} $1"; }
 print_step() { echo -e "\n${BOLD}$1${NC}"; }
 
+# The newest skill release tag (vX.Y.Z), or nothing.
+last_skill_tag() {
+  git -C "$ROOT_DIR" tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1
+}
+
 # ============================================================================
 # Steps
 # ============================================================================
@@ -52,8 +57,10 @@ check_workdir() {
   fi
   print_ok "gh CLI available"
 
-  # Read current version from latest git tag
-  CURRENT_VERSION=$(git -C "$ROOT_DIR" describe --tags --abbrev=0 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || echo "0.0.0")
+  # Read current version from the latest skill tag. Only vX.Y.Z: the guide's
+  # guide-vX.Y.Z tags share this repository and carry another version line.
+  CURRENT_VERSION=$(last_skill_tag | sed 's/^v//')
+  CURRENT_VERSION=${CURRENT_VERSION:-0.0.0}
   print_ok "Current version: $CURRENT_VERSION"
 }
 
@@ -85,7 +92,7 @@ show_release_notes() {
   print_step "Step 3: Release Notes"
 
   local last_tag notes
-  last_tag=$(git -C "$ROOT_DIR" describe --tags --abbrev=0 2>/dev/null || echo "")
+  last_tag=$(last_skill_tag)
 
   if [[ -n "$last_tag" ]]; then
     notes=$(git -C "$ROOT_DIR" log "${last_tag}..HEAD" --pretty=format:"- %s" --no-merges)
@@ -127,6 +134,14 @@ confirm_and_execute() {
   echo ""
   echo -n "  Updating versions... "
   update_version_in_files
+  # sed succeeds without a match: check the new version actually landed.
+  if ! grep -q "badge/version-$NEW_VERSION-blue" "$ROOT_DIR/README.md" \
+    || ! grep -qx "version: $NEW_VERSION" "$ROOT_DIR/SKILL.md" \
+    || ! grep -qx "linkly-ai-skill-version: $NEW_VERSION" "$ROOT_DIR/SKILL.md"; then
+    echo -e "${RED}FAILED${NC}"
+    print_err "The version was not updated everywhere; check README.md and SKILL.md, then git checkout them"
+    exit 1
+  fi
   echo -e "${GREEN}OK${NC}"
 
   # -- Commit & Tag --

@@ -1,3 +1,4 @@
+<!-- guide: id=troubleshooting-start audience=all title="Troubleshooting: identify your mode" -->
 # Troubleshooting Linkly AI
 
 When Linkly AI is not working as expected, follow these steps based on your connection mode.
@@ -11,6 +12,7 @@ When Linkly AI is not working as expected, follow these steps based on your conn
 | **CLI (Remote)** | Running `linkly` with `--remote` flag                                                                                                                   | Connecting via internet tunnel                     |
 | **MCP**          | AI tool (Claude, Cursor, etc.) connects to the desktop's MCP server, or to the `mcp.linkly.ai` cloud gateway (which also serves linked cloud libraries) | Configured in the AI tool's MCP settings           |
 
+<!-- guide: id=cli-connection-fixes audience=cli title="CLI connection problems" -->
 ## CLI Mode Troubleshooting
 
 ### First: Run `linkly doctor`
@@ -55,6 +57,7 @@ Read the groups separately: "local failed, remote ok" on a server without a desk
 - **Cause:** Outside a network sandbox, nothing is listening on that port — usually a stale port file left by a crashed or force-quit app, or a wrong `--endpoint` in LAN mode. Inside an AI-agent sandbox, the same low-level failure may instead mean that localhost or LAN access is blocked.
 - **Fix:** Follow the `App: Unreachable` recovery order above. If an approved retry outside the sandbox still gets connection refused, confirm the desktop app is actually running (relaunch if unsure). In LAN mode, re-check the host and port (`linkly auth status` shows the saved one).
 
+<!-- guide: id=cli-auth-fixes audience=cli title="CLI sign-in, LAN and remote problems" -->
 #### "Authentication failed" (LAN/Remote)
 
 - **Cause:** Invalid or expired token/API key.
@@ -98,6 +101,7 @@ If the authorization page says the API key limit is reached, the user must revok
 - **Fix:** On the desktop app's Agent usage page, sign in and turn on **Allow remote access (internet)** (requires a Pro plan).
 - **Note:** This only blocks access to **local** content. Linked **cloud** libraries are served by the gateway directly and stay searchable even while the tunnel is down — scope to one with `library="cloud://owner/slug"`. (Requires CLI ≥ v0.4.1; older CLIs aborted on a disconnected tunnel even for cloud-only queries.)
 
+<!-- guide: id=cli-search-fixes audience=cli title="CLI search problems and empty results" -->
 #### "No documents indexed"
 
 - **Cause:** No folders have been added for indexing.
@@ -137,6 +141,7 @@ If the authorization page says the API key limit is reached, the user must revok
 - **Fix:** switch to a connection that reaches the gateway — `linkly --remote` for CLI commands, `linkly mcp --remote` for the stdio bridge, or the `linkly-ai-cloud` connector for MCP clients. Then run `list_libraries` to get the exact `cloud://owner/slug`, and pass it as `--library`.
 - **Don't** report "not found" from a local connection as if the search had been exhaustive — say which tier was searched.
 
+<!-- guide: id=content-not-available audience=all title="Content not available and partial content" -->
 #### "Content not available for '<title>'"
 
 The document is indexed and its `doc_id` is valid, but there is no readable text. The message names the reason:
@@ -156,6 +161,7 @@ The document is indexed and its `doc_id` is valid, but there is no readable text
 
 A `read` response may say the text is incomplete (`ocr_pending` in JSON). That means a background job — OCR or media transcription — still owes text, or the extraction was truncated. Retrying later can genuinely help here, unlike the errors above. If it never resolves, the background job may have failed permanently.
 
+<!-- guide: id=note-errors audience=all title="Note operations fail" -->
 #### Note operations fail
 
 - **`NOTE_VERSION_CONFLICT`** — someone (or something) changed the note since you read it. The error carries the actual version. Re-read via `linkly list --scope notes`, merge your change into the current body, then retry with the fresh `base_version`. **Never retry by blindly reusing the old version.**
@@ -164,12 +170,14 @@ A `read` response may say the text is incomplete (`ocr_pending` in JSON). That m
 - **Tags can't be edited in the app UI on an AI-written note** — a note written by an old Desktop (< 0.11.0) may store tags only in YAML. Since 0.11.0, tags live in the body as `#tokens`; one agent edit materializes the legacy tags into the body and the note heals itself.
 - **A tag keeps coming back after you remove it from `tags`** — the `tags` parameter only adds. Remove a tag by deleting its `#token` from the note `content` on edit.
 
+<!-- guide: id=cli-connection-fixes audience=cli -->
 ### CLI not found
 
 If `linkly --version` fails:
 
 The CLI is not installed. Direct the user to: [Install Linkly AI CLI](https://linkly.ai/docs/en/use-cli)
 
+<!-- guide: id=mcp-fixes audience=mcp title="MCP connection problems" -->
 ## MCP Mode Troubleshooting
 
 When using Linkly AI through an AI tool's MCP connection (Claude, Cursor, ChatGPT, etc.):
@@ -189,6 +197,7 @@ When using Linkly AI through an AI tool's MCP connection (Claude, Cursor, ChatGP
 - **"Document not found":** The document may have been moved or deleted. Search again to get fresh IDs.
 - **Timeout:** The desktop app may be busy indexing. Check the app's tray icon status.
 
+<!-- guide: id=gateway-errors audience=cli,gateway title="Cloud gateway errors" -->
 ### Gateway errors
 
 The `mcp.linkly.ai` gateway reports failures in two forms.
@@ -217,6 +226,7 @@ Notes tools (`note_save`, and `search` / `list` with `scope="notes"`) never get 
 | `-32002` | Cloud library not found     | The `cloud://owner/slug` doesn't resolve. Re-check it with `list_libraries` — slugs can be renamed on the web side.    |
 | `-32000` | Cloud tool execution failed | The cloud backend errored while running the tool. Retry; if it persists, report it.                                    |
 
+<!-- guide: id=free-vs-pro audience=all title="Free vs Pro" -->
 ### Free vs Pro
 
 The gateway gates by **what the call targets**, not by where it came from:
@@ -227,11 +237,13 @@ The gateway gates by **what the call targets**, not by where it came from:
 
 So on a Free plan, "everything fails over `--remote` except cloud libraries" is expected behaviour, not a broken setup. Either scope to a cloud library, or use a local connection for local content.
 
+<!-- guide: id=mcp-fixes audience=mcp -->
 ### MCP connection dropped
 
 - MCP connections can drop if the desktop app restarts or the network changes.
 - Most AI tools will automatically reconnect. If not, restart the AI tool's MCP connection.
 
+<!-- guide: id=version-mismatch audience=all title="Version mismatch problems" -->
 ## Version Mismatch Issues
 
 ### CLI version outdated
@@ -298,6 +310,7 @@ This skill may be outdated — it might reference commands or parameters that no
 
 **Fix:** Run `linkly skills status` to compare the installed version against the latest, then `linkly skills update` to upgrade. The CLI also appends a one-line notice to tool results when an update is available; that notice is informational and safe to ignore. See the [Skills installation guide](https://linkly.ai/docs/en/use-skills) for other installation methods.
 
+<!-- guide: id=troubleshooting-tips audience=all title="General troubleshooting tips" -->
 ## General Tips
 
 1. **Run `linkly doctor` first** (CLI), or verify MCP tools are responding (MCP mode).
