@@ -1,3 +1,4 @@
+<!-- guide: id=how-search-works audience=all title="How search works" -->
 # Advanced Search Strategies
 
 Linkly AI uses **BM25 + vector hybrid retrieval**. Understanding how both signals work helps you craft better queries.
@@ -43,6 +44,7 @@ Without `--exit-code`, `grep` exits 0 even on zero matches (success means "the s
 
 For two terms a faster shortcut is to grep one (the rarer) right after `search`, since the BM25 ranking already biases toward documents matching multiple terms — most top-N results will already satisfy AND.
 
+<!-- guide: id=query-crafting audience=all title="Writing queries" -->
 ## Query Crafting Strategies
 
 ### A complete question — the default
@@ -89,6 +91,7 @@ For complex information-gathering tasks, a single query is rarely enough. Use it
 3. **Targeted follow-up**: Search with newly discovered keywords or rephrase the query using natural language for semantic coverage.
 4. **Parallel queries**: When possible, run multiple independent searches in parallel (different keyword angles) and merge the doc_id sets.
 
+<!-- guide: id=answer-accuracy audience=all title="Getting the answer right" -->
 ## Getting the Answer Right
 
 Agents often lose an answer the index could have given them: they stop searching too early, trust the question over the document, or read too little of the document they found. Five habits prevent most of these misses.
@@ -158,6 +161,7 @@ If the question asks for five warning signs and the lines you read show four, re
 
 > I didn't find your electricity bill. The closest match is a company expense sheet (`office/expenses-2024.xlsx`) with an electricity line — it is not a personal bill.
 
+<!-- guide: id=search-patterns audience=all title="Search patterns for common tasks" -->
 ## Complex Scenario Patterns
 
 ### Cross-document information aggregation
@@ -211,6 +215,7 @@ The explore output includes a **Recent Activity** section showing directories wi
 
 This two-step pattern avoids blind searches and produces more relevant results.
 
+<!-- guide: id=find-paths-first audience=all -->
 ### Locate the container first with `find_paths`
 
 When the user describes a target by a fuzzy or cross-language container name ("find shopping receipts in my WeChat", "搜一下我 Notion 笔记里的产品方案", "stuff in my work backup folder") and you don't yet know the on-disk path, jumping straight to `search` with a guessed `path_glob` is fragile — the actual folder is usually named after a real app/SDK identifier (`xinWeChat`, `notion`, `wxid_*`) that the user wouldn't say out loud.
@@ -271,6 +276,7 @@ linkly search "onboarding" --remote --library "cloud://blueeon/design-system" --
 
 The first column matches what users actually say; the third column is the real on-disk identifier `find_paths` is going to surface.
 
+<!-- guide: id=search-notes audience=all -->
 ### Searching the user's notes
 
 Notes are short local Markdown cards. Two different tools reach them, and picking the wrong one wastes a round-trip:
@@ -291,6 +297,7 @@ Start from `list` when the user's phrasing is about the notes themselves ("my no
 
 The same split applies one level up: `list --scope folder` / `--scope library` enumerates a container the user can name, while `search` ranks a topic across one. Notes are simply the third container `list` knows about, not a separate tool.
 
+<!-- guide: id=search-derived-text audience=all title="Searching OCR text and transcripts" -->
 ### Searching derived text (OCR and transcripts)
 
 Several document types have no literal text in the file — Linkly indexes text _derived_ from them, and that changes how queries behave:
@@ -318,6 +325,7 @@ Some documents appear in search results (their filename and path are indexed) bu
 
 **This is a terminal state, not a transient error.** Relay the reason to the user — for cloud placeholders, that they should download the file in their cloud client and wait for indexing. Do **not** re-run `search` and retry the read: the `doc_id` is valid and stable, the text simply doesn't exist yet.
 
+<!-- guide: id=search-filters audience=all title="Filtering by time, library and path" -->
 ### Constraining by time
 
 `search` supports two complementary time mechanisms. They can be combined.

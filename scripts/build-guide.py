@@ -1,0 +1,428 @@
+#!/usr/bin/env python3
+"""Build the guide JSON that the `guide` tool serves in the CLI, the desktop
+MCP server and the cloud gateway.
+
+The guide is cut from the skill's own Markdown. A section starts at a marker
+line placed right before a heading:
+
+    <!-- guide: id=tool-search audience=desktop,gateway title="search tool" -->
+    ## search
+
+and runs until the next marker or the end of the file. `<!-- guide: skip -->`
+ends a section without starting one. Text before a file's first marker is not
+part of the guide. A marker reusing an earlier id appends to that section.
+
+audience: any of cli, desktop, gateway; `all` and `mcp` (desktop + gateway)
+are shorthands. title defaults to the heading text.
+
+Outputs, in --out (default dist/guide):
+  guide-cli.json, guide-desktop.json, guide-gateway.json
+  guide-cases.json   expected answers for a fixed set of calls; every
+                     implementation of the tool must reproduce them exactly
+
+This file is also the reference implementation of the tool's three answers
+(overview, search, read). The Rust (CLI, desktop) and TypeScript (gateway)
+ports are checked against guide-cases.json, so change the rules here first.
+
+Usage:
+  scripts/build-guide.py [--version X.Y.Z] [--out DIR] [--check]
+  --check validates and builds into a temporary directory only.
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+AUDIENCES = ("cli", "desktop", "gateway")
+SHORTHANDS = {"all": AUDIENCES, "mcp": ("desktop", "gateway")}
+
+# Source files in table-of-contents order, with the group each one fills.
+SOURCES = (
+    ("SKILL.md", "Basics"),
+    ("references/search-strategies.md", "Search strategies"),
+    ("references/mcp-tools-reference.md", "Reference"),
+    ("references/cli-reference.md", "CLI commands"),
+    ("references/troubleshooting.md", "Troubleshooting"),
+    ("references/guide.md", "Desktop app"),
+)
+
+# Per-audience introduction placed above the table of contents.
+OVERVIEW_FILES = {a: f"docs/overview.{a}.md" for a in AUDIENCES}
+
+# Fixed phrases of the tool's answers. {id} and {query} are filled in.
+STRINGS = {
+    "cli": {
+        "read_hint": "Print a section with `linkly guide <id>`.",
+        "no_match": 'No guide section matches "{query}". Contents:',
+        "unknown_id": 'No guide section has the id "{id}". Contents:',
+    },
+    "mcp": {
+        "read_hint": 'Read a section with guide read="<id>".',
+        "no_match": 'No guide section matches "{query}". Contents:',
+        "unknown_id": 'No guide section has the id "{id}". Contents:',
+    },
+}
+
+# The skill links its reference files by name. Those files are not part of the
+# guide, so the builder points at the guide's own groups instead.
+FILE_REFERENCES = {
+    "SKILL.md": "the Basics sections of this guide",
+    "cli-reference.md": "the CLI sections of this guide (`cli-*`)",
+    "mcp-tools-reference.md": "the tool sections of this guide (`tool-*`)",
+    "search-strategies.md": "the search strategy sections of this guide",
+    "troubleshooting.md": "the troubleshooting sections of this guide",
+    "guide.md": "the app sections of this guide (`app-*`)",
+}
+
+MAX_SECTION_BYTES = 16 * 1024
+MAX_OVERVIEW_BYTES = 3 * 1024
+SEARCH_LIMIT = 5
+HIT_LINES = 3
+HIT_LINE_CHARS = 160
+MAX_TERMS = 10
+
+MARKER = re.compile(r"^<!-- guide: (.*) -->$")
+ATTR = re.compile(r'(\w+)=("([^"]*)"|\S+)')
+HEADING = re.compile(r"^(#{1,6}) (.*)$")
+ID_FORMAT = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+
+
+class BuildError(Exception):
+    pass
+
+
+def parse_marker(text, where):
+    if text.strip() == "skip":
+        return None
+    attrs = {}
+    for m in ATTR.finditer(text):
+        attrs[m.group(1)] = m.group(3) if m.group(3) is not None else m.group(2)
+    unknown = set(attrs) - {"id", "audience", "title"}
+    if unknown:
+        raise BuildError(f"{where}: unknown marker attribute {sorted(unknown)}")
+    if "id" not in attrs or "audience" not in attrs:
+        raise BuildError(f"{where}: marker needs id and audience")
+    if not ID_FORMAT.match(attrs["id"]):
+        raise BuildError(f"{where}: bad id {attrs['id']!r}")
+    audience = []
+    for part in attrs["audience"].split(","):
+        for a in SHORTHANDS.get(part, (part,)):
+            if a not in AUDIENCES:
+                raise BuildError(f"{where}: unknown audience {part!r}")
+            if a not in audience:
+                audience.append(a)
+    return {"id": attrs["id"], "audience": [a for a in AUDIENCES if a in audience], "title": attrs.get("title")}
+
+
+def rewrite_references(text):
+    # [label](file.md#anchor) and [label](#anchor) -> label
+    text = re.sub(r"\[([^\]]+)\]\((?:[\w./-]*\.md)?#[^)]*\)", r"\1", text)
+    for name, replacement in FILE_REFERENCES.items():
+        text = text.replace(f"`references/{name}`", replacement)
+        text = text.replace(f"`{name}`", replacement)
+    return text
+
+
+def shift_headings(lines, delta):
+    out = []
+    in_code = False
+    for line in lines:
+        if line.startswith("```"):
+            in_code = not in_code
+        m = None if in_code else HEADING.match(line)
+        if m and delta:
+            level = max(2, len(m.group(1)) - delta)
+            line = "#" * level + " " + m.group(2)
+        out.append(line)
+    return out
+
+
+def tidy(lines):
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return lines
+
+
+def collect_sections():
+    sections = []
+    by_id = {}
+    for rel, group in SOURCES:
+        path = os.path.join(ROOT, rel)
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().split("\n")
+        current = None
+        in_code = False
+        i = 0
+        while i < len(lines):
+            line = lines[i]
+            if line.startswith("```"):
+                in_code = not in_code
+            m = None if in_code else MARKER.match(line)
+            if not m:
+                if current is not None:
+                    current["_lines"].append(line)
+                i += 1
+                continue
+            where = f"{rel}:{i + 1}"
+            marker = parse_marker(m.group(1), where)
+            if marker is None:
+                current = None
+                i += 1
+                continue
+            heading = HEADING.match(lines[i + 1]) if i + 1 < len(lines) else None
+            if not heading:
+                raise BuildError(f"{where}: a marker must sit right above a heading")
+            level = len(heading.group(1))
+            if marker["id"] in by_id:
+                current = by_id[marker["id"]]
+                if marker["audience"] != current["audience"]:
+                    raise BuildError(f"{where}: {marker['id']} reused with a different audience")
+                # A continuation keeps its heading, one level below the section title.
+                current["_lines"].append("")
+                current["_lines"].extend(shift_headings([lines[i + 1]], max(0, level - 2)))
+                current["_delta"] = max(0, level - 2)
+            else:
+                title = marker["title"] or re.sub(r"^\d+\.\s+", "", heading.group(2)).strip()
+                current = {
+                    "id": marker["id"],
+                    "audience": marker["audience"],
+                    "group": group,
+                    "title": title,
+                    "_lines": [],
+                    "_delta": max(0, level - 2),
+                }
+                by_id[marker["id"]] = current
+                sections.append(current)
+            current.setdefault("_chunks", []).append((len(current["_lines"]), current["_delta"]))
+            i += 2
+        if in_code:
+            raise BuildError(f"{rel}: unclosed code fence")
+
+    for s in sections:
+        lines = s.pop("_lines")
+        chunks = s.pop("_chunks")
+        s.pop("_delta")
+        out = []
+        bounds = [start for start, _ in chunks] + [len(lines)]
+        for (start, delta), end in zip(chunks, bounds[1:]):
+            out.extend(shift_headings(lines[start:end], delta))
+        body = "\n".join(tidy(out))
+        body = rewrite_references(body)
+        s["body"] = body
+    return sections
+
+
+def validate(sections):
+    for s in sections:
+        size = len(s["body"].encode("utf-8"))
+        if size > MAX_SECTION_BYTES:
+            raise BuildError(f"section {s['id']} is {size} bytes (max {MAX_SECTION_BYTES}); split it")
+        if not s["body"]:
+            raise BuildError(f"section {s['id']} is empty")
+        leftover = re.findall(r"`?(?:references/)?[\w-]+\.md`?", s["body"])
+        leftover = [x for x in leftover if x.strip("`").split("/")[-1] in FILE_REFERENCES]
+        if leftover:
+            raise BuildError(f"section {s['id']} still names a skill file: {leftover}")
+        if "<!-- guide:" in s["body"]:
+            raise BuildError(f"section {s['id']} contains a marker inside a code block")
+
+
+def strings_for(audience):
+    return STRINGS["cli" if audience == "cli" else "mcp"]
+
+
+def toc(sections):
+    # Ids only: with titles the contents alone outgrow the overview's budget.
+    # Titles come back with every search hit and every read.
+    groups = []
+    for s in sections:
+        if not groups or groups[-1][0] != s["group"]:
+            groups.append((s["group"], []))
+        groups[-1][1].append(f"`{s['id']}`")
+    out = ["## Contents", ""]
+    out.extend(f"- {name}: {', '.join(ids)}" for name, ids in groups)
+    return "\n".join(out)
+
+
+def build_guide(sections, audience, version):
+    mine = [s for s in sections if audience in s["audience"]]
+    with open(os.path.join(ROOT, OVERVIEW_FILES[audience]), encoding="utf-8") as f:
+        intro = f.read().strip()
+    contents = toc(mine)
+    overview = intro + "\n\n" + contents
+    size = len(overview.encode("utf-8"))
+    if size > MAX_OVERVIEW_BYTES:
+        raise BuildError(f"{audience} overview is {size} bytes (max {MAX_OVERVIEW_BYTES})")
+    return {
+        "schema": 1,
+        "version": version,
+        "audience": audience,
+        "overview": overview,
+        "toc": contents,
+        "strings": strings_for(audience),
+        "sections": [
+            {k: s[k] for k in ("id", "audience", "group", "title", "body")} for s in mine
+        ],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Reference implementation of the tool's answers. Ports must match exactly.
+#
+# Terms: the query split on whitespace, lowercased, duplicates dropped, at most
+# MAX_TERMS. Matching is substring, case-insensitive, no word segmentation.
+# Score per term: 3 when it occurs in "<id> <title>", else 1 when in the body.
+# Sections with a score above 0, highest first, ties in guide order; the first
+# SEARCH_LIMIT. Hit lines: non-blank body lines containing at least one term,
+# ranked by the number of distinct terms (ties: earlier line first), the first
+# HIT_LINES of them printed in line order, trimmed, cut to HIT_LINE_CHARS
+# characters (Unicode code points) with "…" appended when cut. L<n> is the
+# 1-based line number within the body.
+# ---------------------------------------------------------------------------
+
+
+def query_terms(query):
+    terms = []
+    for t in query.lower().split():
+        if t not in terms:
+            terms.append(t)
+    return terms[:MAX_TERMS]
+
+
+def answer_overview(guide):
+    return guide["overview"]
+
+
+def answer_read(guide, section_id):
+    """Returns (text, is_error)."""
+    for s in guide["sections"]:
+        if s["id"] == section_id:
+            return f"# {s['title']}\n\n{s['body']}", False
+    return guide["strings"]["unknown_id"].replace("{id}", section_id) + "\n\n" + guide["toc"], True
+
+
+def cut(line):
+    line = line.strip()
+    if len(line) > HIT_LINE_CHARS:
+        return line[:HIT_LINE_CHARS] + "…"
+    return line
+
+
+def answer_search(guide, query):
+    terms = query_terms(query)
+    if not terms:
+        return answer_overview(guide)
+    scored = []
+    for order, s in enumerate(guide["sections"]):
+        head = (s["id"] + " " + s["title"]).lower()
+        body = s["body"].lower()
+        score = 0
+        for t in terms:
+            if t in head:
+                score += 3
+            elif t in body:
+                score += 1
+        if score:
+            scored.append((-score, order, s))
+    if not scored:
+        return guide["strings"]["no_match"].replace("{query}", query.strip()) + "\n\n" + guide["toc"]
+    scored.sort(key=lambda x: (x[0], x[1]))
+    hits = scored[:SEARCH_LIMIT]
+    out = [f'{len(hits)} of {len(scored)} guide sections match "{query.strip()}":']
+    for _, _, s in hits:
+        out.append("")
+        out.append(f"## `{s['id']}` {s['title']}")
+        ranked = []
+        for n, line in enumerate(s["body"].split("\n"), start=1):
+            if not line.strip():
+                continue
+            low = line.lower()
+            count = sum(1 for t in terms if t in low)
+            if count:
+                ranked.append((-count, n, line))
+        ranked.sort(key=lambda x: (x[0], x[1]))
+        for _, n, line in sorted(ranked[:HIT_LINES], key=lambda x: x[1]):
+            out.append(f"L{n}: {cut(line)}")
+    out.append("")
+    out.append(guide["strings"]["read_hint"])
+    return "\n".join(out)
+
+
+# Calls whose answers are pinned in guide-cases.json.
+CASE_QUERIES = (
+    "search",
+    "time filter",
+    "SEARCH time",
+    "  doctor   connection  ",
+    "cloud library",
+    "搜索",
+    "403",
+    "nothing-should-match-this-xyz",
+    "note_save version conflict",
+    "OCR transcript",
+    "a b c d e f g h i j k l",
+)
+
+
+def build_cases(guides):
+    cases = []
+    for audience, guide in guides.items():
+        cases.append({"audience": audience, "args": {}, "text": answer_overview(guide), "is_error": False})
+        for q in CASE_QUERIES:
+            cases.append({"audience": audience, "args": {"search": q}, "text": answer_search(guide, q), "is_error": False})
+        cases.append({"audience": audience, "args": {"search": "   "}, "text": answer_overview(guide), "is_error": False})
+        for s in guide["sections"][:3] + guide["sections"][-1:]:
+            text, err = answer_read(guide, s["id"])
+            cases.append({"audience": audience, "args": {"read": s["id"]}, "text": text, "is_error": err})
+        text, err = answer_read(guide, "no-such-section")
+        cases.append({"audience": audience, "args": {"read": "no-such-section"}, "text": text, "is_error": err})
+        # read wins when both are given.
+        first = guide["sections"][0]["id"]
+        text, err = answer_read(guide, first)
+        cases.append({"audience": audience, "args": {"search": "search", "read": first}, "text": text, "is_error": err})
+    return {"schema": 1, "cases": cases}
+
+
+def write_json(path, data):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--version", default="0.0.0-dev")
+    p.add_argument("--out", default=os.path.join(ROOT, "dist", "guide"))
+    p.add_argument("--check", action="store_true")
+    args = p.parse_args()
+
+    try:
+        sections = collect_sections()
+        validate(sections)
+        guides = {a: build_guide(sections, a, args.version) for a in AUDIENCES}
+    except BuildError as e:
+        print(f"build-guide: {e}", file=sys.stderr)
+        return 1
+
+    out = tempfile.mkdtemp() if args.check else args.out
+    os.makedirs(out, exist_ok=True)
+    for a, g in guides.items():
+        write_json(os.path.join(out, f"guide-{a}.json"), g)
+    write_json(os.path.join(out, "guide-cases.json"), build_cases(guides))
+
+    for a, g in guides.items():
+        size = sum(len(s["body"].encode("utf-8")) for s in g["sections"])
+        print(f"{a:8} {len(g['sections']):3} sections, {size // 1024} KB, overview {len(g['overview'].encode('utf-8'))} B")
+    print(f"written to {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -185,6 +185,14 @@ The version appears in three places, and the release workflow refuses to publish
 | `references/troubleshooting.md`     | Connection issues, version mismatches, and diagnostic steps        |
 | `references/guide.md`               | Using the desktop app: setup, indexing, chat, connecting AI apps   |
 
+## The guide
+
+The same text also ships as the `guide` tool of the Linkly AI CLI (`linkly guide`), the desktop MCP server and the cloud gateway, so agents can read the version that matches the tools they are calling.
+
+- `<!-- guide: id=… audience=… -->` lines above headings cut the files into sections. `audience` is any of `cli`, `desktop`, `gateway`, or `all` / `mcp` for short. `docs/overview.*.md` holds the introduction each audience sees first.
+- `scripts/build-guide.py` builds one JSON file per audience into `dist/guide/`, plus `guide-cases.json`: the exact answers every implementation of the tool must give. CI runs it on every pull request.
+- The guide is released on its own `guide-v*` tags (`scripts/release-guide.sh`), so documentation updates never change the skill's version. Update the text when a feature merges; tag after the feature has shipped.
+
 ## Compatibility
 
 This skill follows the [Agent Skills](https://agentskills.io) open standard and works with:

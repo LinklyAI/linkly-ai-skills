@@ -1,3 +1,4 @@
+<!-- guide: id=cli-install audience=cli title="CLI overview and installation" -->
 # Linkly AI CLI Reference
 
 Command-line interface for Linkly AI — search your local documents (and, over `--remote`, your linked cloud libraries) from the terminal.
@@ -16,6 +17,7 @@ See the [CLI installation guide](https://linkly.ai/docs/en/use-cli) for platform
 
 ## Commands
 
+<!-- guide: id=cli-list-libraries audience=cli -->
 ### list-libraries — List knowledge libraries
 
 ```bash
@@ -28,6 +30,7 @@ Lists all knowledge libraries with document counts. Over `--remote` this include
 | -------- | -------------------------------------- |
 | `--json` | Output structured JSON (global option) |
 
+<!-- guide: id=cli-explore audience=cli -->
 ### explore — Overview of indexed documents
 
 ```bash
@@ -48,6 +51,7 @@ linkly explore
 linkly explore --library my-research
 ```
 
+<!-- guide: id=cli-analyze audience=cli -->
 ### analyze — Count and measure the indexed files
 
 ```bash
@@ -75,6 +79,7 @@ linkly analyze --sections duplicates --path /Users/me/Documents
 linkly analyze --sections all --limit 20
 ```
 
+<!-- guide: id=cli-find-paths audience=cli -->
 ### find-paths — Locate folder paths
 
 ```bash
@@ -104,6 +109,7 @@ linkly find-paths --patterns Slack --json
 
 **Aggregation note:** This is a "find folders" tool. Files whose patterns only match the filename segment (not any directory segment) are silently dropped. If you get zero folders despite expecting matches, fall back to `linkly search` directly without `--path-glob`.
 
+<!-- guide: id=cli-search audience=cli -->
 ### search — Search indexed documents
 
 ```bash
@@ -148,6 +154,7 @@ Read the `[meta] now=<iso>` footer (Markdown output) or top-level `_meta.now` (J
 
 **Document IDs:** each search result's `doc_id` is an opaque string — pass it verbatim to `outline` / `grep` / `read`, never reshape or fabricate it. Local documents look like `local://<integer>` (older desktops return a bare integer, still accepted); cloud documents look like `cloud://<owner>/<slug>/<root-hash>/<path>`.
 
+<!-- guide: id=cli-outline audience=cli -->
 ### outline — Get document outlines
 
 ```bash
@@ -169,6 +176,7 @@ linkly outline 1044 --expand 2,3.1
 linkly outline 1044 --json
 ```
 
+<!-- guide: id=cli-grep audience=cli -->
 ### grep — Locate specific lines within a document by regex
 
 ```bash
@@ -198,6 +206,7 @@ linkly grep "TODO" 591 -i --mode count
 linkly grep "function\s+\w+" 1044 -A 5 --json
 ```
 
+<!-- guide: id=cli-read audience=cli -->
 ### read — Read document content
 
 ```bash
@@ -229,6 +238,7 @@ linkly read 1044 --json
 
 **Images inside a scanned PDF** appear in its text as `[Image p3-1]` (page 3, first image). `linkly read <ID> --image p3-1` saves that image to a file under your user cache directory and prints `Image saved to: <path>` (`image_file` with `--json`) along with any text printed in it; when the image is withheld, the `Image:` line says why and no file is written. To hand an image document itself to the model, use the MCP `read` tool with `include_image=true` (the `linkly mcp` bridge forwards it, and `image` too).
 
+<!-- guide: id=cli-list audience=cli -->
 ### list — Enumerate a container
 
 ```bash
@@ -276,6 +286,7 @@ A `folder` or local `library` listing given an explicit `--path` may also point 
 
 Note listings carry `available_tags` — the tags actually in use across all notes (top 50 by usage). Reuse those values rather than inventing new ones. Each note item also carries `note_id` and `version`, which together are the handle needed by `note-save --mode edit`; a note written moments ago shows up with `indexed: false` and a null `doc_id` until indexing catches up.
 
+<!-- guide: id=cli-note-save audience=cli -->
 ### note-save — Create or rewrite a note
 
 ```bash
@@ -306,6 +317,7 @@ With `--remote` the write still lands on the Desktop machine — the tunnel forw
 
 Error codes: `NOTE_INVALID_INPUT`, `NOTE_NOT_FOUND`, `NOTE_DUPLICATE_ID`, `NOTE_VERSION_CONFLICT`, `NOTE_OUTSIDE_ROOT`, `NOTE_PARSE_ERROR`, `NOTE_IO_ERROR`.
 
+<!-- guide: id=cli-pages audience=cli -->
 ### pages — Publish a file as a web page (Linkly AI Pages)
 
 ```bash
@@ -339,6 +351,7 @@ A `save` with `--file-path` also sends the file to the upload address its answer
 | `--confirm <username>`            | setup: set up Linkly AI Pages, only after the user saw the details and agreed. Needs CLI 1.2.0+                 |
 | `--limit <n>` / `--offset <n>`    | list: how many Pages to return (default 20, max 100) / how many to skip                                                     |
 
+<!-- guide: id=cli-doctor audience=cli title="status and doctor: check and diagnose connections" -->
 ### status — Check connection status
 
 ```bash
@@ -368,6 +381,7 @@ Checks per connection:
 
 `--json` returns `{"status": "ok"|"warning"|"error", "groups": [{"mode": "local"|"remote"|"lan", "configured": bool, "status": "ok"|"warning"|"error"|"not_configured", "checks": [...], …}]}` with or without a flag; with a flag the earlier single-connection fields (`mode`, `checks`, `issues`, `hard_failures`, `warnings`, `advice`) are also kept at the top level. Use `doctor` as the first step when troubleshooting any connection problem.
 
+<!-- guide: id=cli-mcp audience=cli -->
 ### mcp — Run as MCP stdio bridge
 
 ```bash
@@ -399,6 +413,7 @@ Claude Desktop configuration (`claude_desktop_config.json`):
 }
 ```
 
+<!-- guide: id=cli-auth audience=cli -->
 ### auth — Manage credentials
 
 ```bash
@@ -446,6 +461,7 @@ Failures in `--json` mode are `{"status":"error","code":…,"message":…}`; the
 
 **`LINKLY_CONFIG_DIR`** moves `credentials.json` and the pending login out of `~/.linkly`. One directory holds one account: an agent serving several users gives each user their own directory. Desktop discovery (`~/.linkly/port`) is not affected. **`LINKLY_API_KEY`**, set by the user, goes before the saved key.
 
+<!-- guide: id=cli-completions audience=cli title="completions and self-update" -->
 ### completions — Shell completion script
 
 ```bash
@@ -472,6 +488,7 @@ The script is **static**: it completes subcommands, flags, and fixed value sets 
 linkly self-update
 ```
 
+<!-- guide: id=cli-connections audience=cli title="Connection options (local, LAN, remote)" -->
 ## Connection Options
 
 `--lan`, `--endpoint` and `--token` are available on the document commands (`search`, `grep`, `outline`, `read`, `list`, `note-save`, `list-libraries`, `explore`, `find-paths`) plus `status` and `doctor`. `--remote` is available on those same commands, on `pages` and on `mcp`. Without `--lan` or `--remote` the CLI only ever talks to the desktop on this machine — a saved LAN connection is never used implicitly. `pages` is the exception: it always goes to the cloud gateway (see above).
@@ -485,6 +502,7 @@ linkly self-update
 
 `--remote` changes **how you reach your Desktop**, not where the data lives: the gateway forwards to that machine over the tunnel. Linked cloud libraries are the one exception — the gateway serves those itself, so they stay available while the Desktop is offline. Notes are the opposite extreme: they exist only on the Desktop, so `list --scope notes` and `note-save` over `--remote` fail outright when it is unreachable, with nothing to retry against.
 
+<!-- guide: id=cli-exit-codes audience=cli title="Exit codes" -->
 ## Exit Codes
 
 By default the CLI keeps the conventional two-value contract:
@@ -523,6 +541,7 @@ The flag is opt-in because it changes what `1` means: without it, `1` is "failed
 
 **Applies to** `search`, `grep`, `find-paths` and `list` — the commands that can legitimately match nothing. Every other command exits `0` on success either way.
 
+<!-- guide: id=cli-global-options audience=cli title="Global options" -->
 ## Global Options
 
 | Flag              | Description                                                                        |
@@ -548,6 +567,7 @@ It is a label, not a credential: it grants nothing, is never checked against any
 
 Printable ASCII, up to 64 characters. A value outside that is ignored rather than rejected, so a bad name never fails a call; it just leaves the entry unnamed.
 
+<!-- guide: id=cli-json-output audience=cli title="JSON output format" -->
 ## JSON Output Format
 
 `--json` is a global option that can be placed before or after the subcommand. The CLI wraps MCP server responses with a `status` field.
@@ -628,6 +648,7 @@ Protocol errors from the cloud gateway (bad arguments, an unknown cloud library)
 
 When the request was fine but something on your side blocked it — desktop offline, no desktop paired, the tunnel needs Pro, a timeout — the error has no `code`: `message` starts with `Tool error:` and holds the full explanation, including what to do.
 
+<!-- guide: id=cli-shell-tips audience=cli title="Shell composition tips" -->
 ## Shell Composition Tips
 
 `read`, `outline` and `grep` all take **several document IDs**, and `-` reads the IDs from stdin (one per line). So a `search` result feeds straight into the next command — no shell loop.

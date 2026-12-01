@@ -1,0 +1,75 @@
+# Guide release — publishes the guide JSON, triggered by a guide-v* tag.
+#
+# The guide has its own tags so that documentation updates never move the
+# skill's version: the skill changes rarely, and every skill release prompts
+# its users to update. Skill releases stay on v* tags (release.yml).
+#
+# Consumers:
+#   - CLI and desktop vendor guide-cli.json / guide-desktop.json from the
+#     GitHub Release at build time (scripts/sync-guide.sh in those repos).
+#   - The cloud gateway reads skills/guide/latest/guide-gateway.json from the
+#     linkly-updater R2 bucket through its binding (no CDN in between).
+#
+# Upload order: the versioned copies go up before the rolling ones, so the
+# rolling files never name content that is not published yet.
+
+name: Guide release
+
+on:
+  push:
+    tags:
+      - "guide-v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version from tag
+        id: version
+        run: echo "version=${GITHUB_REF#refs/tags/guide-v}" >> $GITHUB_OUTPUT
+
+      - name: Build the guide
+        run: |
+          python3 scripts/build-guide.py --version "${{ steps.version.outputs.version }}" --out dist/guide
+          ls -l dist/guide
+
+      - name: Install rclone
+        uses: AnimMouse/setup-rclone@v1
+
+      - name: Configure rclone for R2
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          mkdir -p ~/.config/rclone
+          printf '[r2]\ntype = s3\nprovider = Cloudflare\naccess_key_id = %s\nsecret_access_key = %s\nendpoint = %s\nacl = private\nno_check_bucket = true\n' \
+            "$R2_ACCESS_KEY_ID" "$R2_SECRET_ACCESS_KEY" "$R2_ENDPOINT" \
+            > ~/.config/rclone/rclone.conf
+
+      - name: Upload versioned copies to R2
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          rclone copy dist/guide "r2:linkly-updater/skills/guide/v${VERSION}/"
+
+      - name: Upload rolling copies to R2
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          rclone copy dist/guide "r2:linkly-updater/skills/guide/latest/"
+          jq -n --arg v "$VERSION" '{version: $v}' > latest.json
+          rclone copyto latest.json "r2:linkly-updater/skills/guide/latest.json"
+
+      # make_latest: false keeps the skill's ZIP as the repository's "latest
+      # release": the README sends users there to download the skill.
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Guide ${{ steps.version.outputs.version }}
+          make_latest: false
+          files: dist/guide/*.json
+          generate_release_notes: true
