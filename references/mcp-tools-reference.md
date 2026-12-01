@@ -823,7 +823,7 @@ Upload failures are `{ "error", "message" }` (`linkly pages save --file-path` pr
 | 404  | `expired`                 | The address does not exist, expired (after 30 minutes) or was cancelled. Call `save` again.                    |
 | 409  | `conflict`                | Another upload to this address finished first; its result stands.                                              |
 | 411  | `length_required`         | Send the raw bytes with a `Content-Length` header (`curl --upload-file` does).                                 |
-| 413  | `file_too_large`          | Over this upload's limit; the body also carries `max_bytes` and `pro_max_bytes`.                               |
+| 413  | `file_too_large`          | Over this upload's limit: the message gives the size, the limit and whether upgrading helps; the body also carries `size_bytes`, `max_bytes` and `pro_max_bytes`. |
 | 415  | `type_mismatch`           | The bytes are not the type the file name says, the file is empty, or a Markdown / HTML / SVG file isn't UTF-8. |
 | 429  | `rate_limited`            | Too many uploads. Retry in a minute.                                                                           |
 | 503  | `temporarily_unavailable` | Retry the same PUT.                                                                                            |
@@ -840,7 +840,7 @@ Business errors come back as a tool result marked `isError: true`, with a "What 
 | `pro_required`            | `password` on the Free plan                                                                                                   | Ask whether to make it private or public instead, or to upgrade at `https://linkly.ai/pricing`.                                                                                            |
 | `page_limit_reached`      | The account has as many Pages as its plan allows — Pages not published yet count too                                          | `list`, let the user choose Pages to delete (never choose yourself), or upgrade. Pages never published are removed once their uploads expire.                                              |
 | `unsupported_type`        | Not Markdown (`.md`, `.markdown`), HTML (`.html`, `.htm`), PDF or an image (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg`) | Convert the file to one of these, or share another file.                                                                                                                                   |
-| `file_too_large`          | `content` over the account's limit                                                                                            | Shorten it or split it into several Pages; on Free, upgrading raises the limit.                                                                                                            |
+| `file_too_large`          | `content` over the most text it takes (the message gives the size and the limit)                                              | Shorten it or split it into several Pages; on Free, upgrading raises the limit. HTML too long for `content` can be saved as a file and published with `file_path`.                         |
 | `not_found`               | `url` is not one of the account's Pages: it does not exist, was deleted, or belongs to another account                        | `list` to see the user's Pages and their links.                                                                                                                                            |
 | `taken_down`              | The Page was taken down                                                                                                       | It cannot be updated or changed. Delete it if it is no longer wanted, or share the content as a new Page (without `url`) if it does not break the terms.                                   |
 | `too_many_uploads`        | 20 uploads are already waiting for their files                                                                                | Finish them, or wait for them to expire (30 minutes).                                                                                                                                      |
@@ -848,7 +848,7 @@ Business errors come back as a tool result marked `isError: true`, with a "What 
 
 Through the desktop server the Desktop answers some cases itself: not signed in (ask the user to sign in in the Linkly AI app, Settings → Account), offline (check the network and retry), and "not available for this account" (tell the user; don't retry). The other Linkly AI tools are not affected.
 
-Limits: Free 10 MB per file and 50 Pages; Pro 100 MB per file and 1,000 Pages. On Pro, Markdown, HTML and SVG files, and `content`, stop at 16 MiB.
+Limits: Free 8 MB per file and 50 Pages; Pro 100 MB per file and 1,000 Pages. On Pro, Markdown and SVG files, and `content`, stop at 16 MiB. The upload steps of `save` give the limit (and Pro's, on Free).
 
 ## Supported Document Types
 
