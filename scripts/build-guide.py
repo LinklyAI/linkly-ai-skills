@@ -26,7 +26,7 @@ ports are checked against guide-cases.json, so change the rules here first.
 
 Usage:
   scripts/build-guide.py [--version X.Y.Z] [--out DIR] [--check]
-  --check validates and builds into a temporary directory only.
+  --check validates and builds without writing any file.
 """
 
 import argparse
@@ -34,7 +34,6 @@ import json
 import os
 import re
 import sys
-import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -444,16 +443,22 @@ def main():
         print(f"build-guide: {e}", file=sys.stderr)
         return 1
 
-    out = tempfile.mkdtemp() if args.check else args.out
-    os.makedirs(out, exist_ok=True)
-    for a, g in guides.items():
-        write_json(os.path.join(out, f"guide-{a}.json"), g)
-    write_json(os.path.join(out, "guide-cases.json"), build_cases(guides))
-
+    cases = build_cases(guides)
     for a, g in guides.items():
         size = sum(len(s["body"].encode("utf-8")) for s in g["sections"])
         print(f"{a:8} {len(g['sections']):3} sections, {size // 1024} KB, overview {len(g['overview'].encode('utf-8'))} B")
-    print(f"written to {out}")
+    if args.check:
+        # Serialize everything once so an unwritable value still fails here.
+        for data in [*guides.values(), cases]:
+            json.dumps(data, ensure_ascii=False)
+        print("ok")
+        return 0
+
+    os.makedirs(args.out, exist_ok=True)
+    for a, g in guides.items():
+        write_json(os.path.join(args.out, f"guide-{a}.json"), g)
+    write_json(os.path.join(args.out, "guide-cases.json"), cases)
+    print(f"written to {args.out}")
     return 0
 
 
