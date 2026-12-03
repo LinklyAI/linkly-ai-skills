@@ -35,9 +35,9 @@ TARGET=""
 GUIDE_TMP=""
 
 # The files release.yml packages into the skill ZIP.
-SKILL_FILES=(SKILL.md references LICENSE)
+SKILL_FILES=(skills/linkly-ai/SKILL.md SKILL.md LICENSE)
 # The files the guide is built from.
-GUIDE_SOURCES=(SKILL.md references docs scripts/build-guide.py)
+GUIDE_SOURCES=(docs scripts/build-guide.py)
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -240,11 +240,13 @@ show_release_notes() {
 update_version_in_files() {
   # README badge
   sed -i '' "s/version-$CURRENT_VERSION-blue/version-$NEW_VERSION-blue/" "$ROOT_DIR/README.md"
-  # SKILL.md frontmatter
-  sed -i '' "s/^version: $CURRENT_VERSION$/version: $NEW_VERSION/" "$ROOT_DIR/SKILL.md"
-  # SKILL.md body marker -- the authoritative one: some platforms strip
-  # frontmatter keys they do not recognise, body text always travels with the file
-  sed -i '' "s/^linkly-ai-skill-version: $CURRENT_VERSION$/linkly-ai-skill-version: $NEW_VERSION/" "$ROOT_DIR/SKILL.md"
+  # SKILL.md frontmatter and body marker, in the skill and its root copy. The
+  # body marker is the authoritative one: some platforms strip frontmatter keys
+  # they do not recognise, body text always travels with the file
+  for skill in "$ROOT_DIR/skills/linkly-ai/SKILL.md" "$ROOT_DIR/SKILL.md"; do
+    sed -i '' "s/^version: $CURRENT_VERSION$/version: $NEW_VERSION/" "$skill"
+    sed -i '' "s/^linkly-ai-skill-version: $CURRENT_VERSION$/linkly-ai-skill-version: $NEW_VERSION/" "$skill"
+  done
 }
 
 confirm_and_execute() {
@@ -266,10 +268,11 @@ confirm_and_execute() {
   update_version_in_files
   # sed succeeds without a match: check the new version actually landed.
   if ! grep -q "badge/version-$NEW_VERSION-blue" "$ROOT_DIR/README.md" \
-    || ! grep -qx "version: $NEW_VERSION" "$ROOT_DIR/SKILL.md" \
-    || ! grep -qx "linkly-ai-skill-version: $NEW_VERSION" "$ROOT_DIR/SKILL.md"; then
+    || ! grep -qx "version: $NEW_VERSION" "$ROOT_DIR/skills/linkly-ai/SKILL.md" \
+    || ! grep -qx "linkly-ai-skill-version: $NEW_VERSION" "$ROOT_DIR/skills/linkly-ai/SKILL.md" \
+    || ! cmp -s "$ROOT_DIR/SKILL.md" "$ROOT_DIR/skills/linkly-ai/SKILL.md"; then
     echo -e "${RED}FAILED${NC}"
-    print_err "The version was not updated everywhere; check README.md and SKILL.md, then git checkout them"
+    print_err "The version was not updated everywhere; check README.md and both SKILL.md copies, then git checkout them"
     exit 1
   fi
   echo -e "${GREEN}OK${NC}"
@@ -277,7 +280,7 @@ confirm_and_execute() {
   # -- Commit & Tag --
   echo -n "  Committing and tagging... "
   cd "$ROOT_DIR"
-  git add README.md SKILL.md
+  git add README.md SKILL.md skills/linkly-ai/SKILL.md
   git commit -m "chore: release v$NEW_VERSION" > /dev/null
   git tag "v$NEW_VERSION"
   echo -e "${GREEN}OK${NC}"

@@ -2,7 +2,7 @@
 """Build the guide JSON that the `guide` tool serves in the CLI, the desktop
 MCP server and the cloud gateway.
 
-The guide is cut from the skill's own Markdown. A section starts at a marker
+The guide is cut from the Markdown in docs/. A section starts at a marker
 line placed right before a heading:
 
     <!-- guide: id=tool-search audience=desktop,gateway title="search tool" -->
@@ -42,12 +42,12 @@ SHORTHANDS = {"all": AUDIENCES, "mcp": ("desktop", "gateway")}
 
 # Source files in table-of-contents order, with the group each one fills.
 SOURCES = (
-    ("SKILL.md", "Basics"),
-    ("references/search-strategies.md", "Search strategies"),
-    ("references/mcp-tools-reference.md", "Reference"),
-    ("references/cli-reference.md", "CLI commands"),
-    ("references/troubleshooting.md", "Troubleshooting"),
-    ("references/guide.md", "Desktop app"),
+    ("docs/basics.md", "Basics"),
+    ("docs/search-strategies.md", "Search strategies"),
+    ("docs/mcp-tools-reference.md", "Reference"),
+    ("docs/cli-reference.md", "CLI commands"),
+    ("docs/troubleshooting.md", "Troubleshooting"),
+    ("docs/app-guide.md", "Desktop app"),
 )
 
 # Per-audience introduction placed above the table of contents.
@@ -67,29 +67,12 @@ STRINGS = {
     },
 }
 
-# The skill links its reference files by name. Those files are not part of the
-# guide, so the builder points at the guide's own groups instead, per audience:
-# the CLI's guide has no tool sections and the MCP guides no CLI sections.
-FILE_REFERENCES = {
-    "SKILL.md": {"cli": "the Basics sections of this guide", "mcp": "the Basics sections of this guide"},
-    "cli-reference.md": {
-        "cli": "the CLI sections of this guide (`cli-*`)",
-        "mcp": "the `linkly` CLI's own guide (`linkly guide`)",
-    },
-    "mcp-tools-reference.md": {
-        "cli": "the MCP server's own guide (its `guide` tool)",
-        "mcp": "the tool sections of this guide (`tool-*`)",
-    },
-    "search-strategies.md": {
-        "cli": "the search strategy sections of this guide",
-        "mcp": "the search strategy sections of this guide",
-    },
-    "troubleshooting.md": {
-        "cli": "the troubleshooting sections of this guide",
-        "mcp": "the troubleshooting sections of this guide",
-    },
-    "guide.md": {"cli": "the app sections of this guide (`app-*`)", "mcp": "the app sections of this guide (`app-*`)"},
-}
+# Readers of the guide see sections, not files: point at a section id (or
+# `{{a|b}}`) instead of naming one of these.
+SOURCE_FILES = ("SKILL.md",) + tuple(os.path.basename(rel) for rel, _ in SOURCES) + (
+    "cli-reference.md",
+    "guide.md",
+)
 
 # `{{a|b}}` in the text: the first of these section ids that the audience has.
 ALTERNATIVES = re.compile(r"\{\{([a-z0-9|-]+)\}\}")
@@ -142,13 +125,9 @@ def strip_anchor_links(text):
 
 
 def resolve_references(section, audience, mine, everywhere):
-    """The body as `audience` reads it: file names and `{{a|b}}` alternatives
-    turned into sections it has. Fails on a reference to a section it lacks."""
-    kind = "cli" if audience == "cli" else "mcp"
+    """The body as `audience` reads it: `{{a|b}}` alternatives turned into a
+    section it has. Fails on a reference to a section it lacks."""
     text = section["body"]
-    for name, replacement in FILE_REFERENCES.items():
-        text = text.replace(f"`references/{name}`", replacement[kind])
-        text = text.replace(f"`{name}`", replacement[kind])
 
     def pick(m):
         for ref in m.group(1).split("|"):
@@ -270,10 +249,10 @@ def validate_body(s):
         raise BuildError(f"section {s['id']} is {size} bytes (max {MAX_SECTION_BYTES}); split it")
     if not s["body"]:
         raise BuildError(f"section {s['id']} is empty")
-    leftover = re.findall(r"`?(?:references/)?[\w-]+\.md`?", s["body"])
-    leftover = [x for x in leftover if x.strip("`").split("/")[-1] in FILE_REFERENCES]
+    leftover = re.findall(r"[\w/-]+\.md\b", s["body"])
+    leftover = [x for x in leftover if x.split("/")[-1] in SOURCE_FILES]
     if leftover:
-        raise BuildError(f"section {s['id']} still names a skill file: {leftover}")
+        raise BuildError(f"section {s['id']} names a source file, not a section id: {leftover}")
 
 
 def strings_for(audience):
