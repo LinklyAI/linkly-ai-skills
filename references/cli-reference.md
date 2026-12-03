@@ -9,7 +9,7 @@ The CLI connects to the Linkly AI desktop app's MCP server (locally or over LAN)
 
 For **local** documents, the **Linkly AI desktop app** must be running with its MCP server enabled (the CLI auto-discovers it via `~/.linkly/port`). Use LAN mode (`--lan` with a saved LAN token, or `--endpoint` + `--token`) or Remote mode (`--remote`, after `linkly auth login`) to connect over the network. Linked **cloud** libraries reached via `--remote` do not require the desktop to be online — see below.
 
-Remote mode reaches both your local libraries and your linked cloud libraries through the `mcp.linkly.ai` gateway. Linked cloud libraries are served even when the desktop tunnel is disconnected; local / default-scope calls additionally need the desktop online and its tunnel connected. Reaching **local** content over the tunnel is a Pro feature — on a Free plan those calls fail with `Tool error: Pro subscription required …`, while linked cloud libraries stay available on all plans.
+Remote mode reaches both your local libraries and your linked cloud libraries through the `mcp.linkly.ai` gateway. Linked cloud libraries are served even when the desktop tunnel is disconnected; local / default-scope calls additionally need the desktop online and its tunnel connected. Reaching **local** content over the tunnel is a Pro feature; an account that uses it for the first time can try it on one computer for 7 days. After that those calls fail on a Free plan with `Tool error: Remote access has expired …`, while linked cloud libraries stay available on all plans.
 
 ## Installation
 
@@ -299,7 +299,7 @@ some-command | linkly note-save --mode create --content - --tags research
 
 **Apart from `pages` (Linkly AI Pages, below), this is the only write command.** It creates or rewrites one of the user's local Markdown notes.
 
-With `--remote` the write still lands on the Desktop machine — the tunnel forwards to it, and notes are never stored in the cloud. So `note-save --remote` needs that Desktop online (which over the tunnel also means Pro), and there is no cloud library to target or to fall back on when it is offline. With several computers online, a new note goes to the default one, and an edit to the one the note is on. No command deletes notes; deletion is user-only in the app UI.
+With `--remote` the write still lands on the Desktop machine — the tunnel forwards to it, and notes are never stored in the cloud. So `note-save --remote` needs that Desktop online (which over the tunnel also means Pro or the free trial), and there is no cloud library to target or to fall back on when it is offline. With several computers online, a new note goes to the default one, and an edit to the one the note is on. No command deletes notes; deletion is user-only in the app UI.
 
 | Option                  | Description                                                                                                                                                                        |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -459,7 +459,7 @@ linkly auth login --wait --json
 | `--restart`        | Discard a pending login and start a new one                                               |
 | `--no-browser`     | Only print the link                                                                       |
 
-Failures in `--json` mode are `{"status":"error","code":…,"message":…}`; the codes are `timeout`, `expired`, `denied`, `no_pending_login`, `login_in_progress`, `already_logged_in`, `network` — see `troubleshooting.md` for what to do with each. A successful login proves the account only: check reach with `linkly doctor --remote` (local content needs Pro and the desktop online; linked cloud libraries work on any plan).
+Failures in `--json` mode are `{"status":"error","code":…,"message":…}`; the codes are `timeout`, `expired`, `denied`, `no_pending_login`, `login_in_progress`, `already_logged_in`, `network` — see `troubleshooting.md` for what to do with each. A successful login proves the account only: check reach with `linkly doctor --remote` (local content needs Pro or the free trial, and the desktop online; linked cloud libraries work on any plan).
 
 **`LINKLY_CONFIG_DIR`** moves `credentials.json` and the pending login out of `~/.linkly`. One directory holds one account: an agent serving several users gives each user their own directory. Desktop discovery (`~/.linkly/port`) is not affected. **`LINKLY_API_KEY`**, set by the user, goes before the saved key.
 

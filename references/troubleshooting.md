@@ -98,7 +98,7 @@ If the authorization page says the API key limit is reached, the user must revok
 #### "Tunnel not connected" (Remote)
 
 - **Cause:** The desktop app's remote tunnel is not connected.
-- **Fix:** On the desktop app's Agent usage page, sign in and turn on **Allow remote access (internet)** (requires a Pro plan).
+- **Fix:** On the desktop app's Agent usage page, sign in and turn on **Allow remote access (internet)** (a Pro feature; the first use includes a free trial: one computer, 7 days).
 - **Note:** This only blocks access to **local** content. Linked **cloud** libraries are served by the gateway directly and stay searchable even while the tunnel is down — scope to one with `library="cloud://owner/slug"`. (Requires CLI ≥ v0.4.1; older CLIs aborted on a disconnected tunnel even for cloud-only queries.)
 
 <!-- guide: id=cli-search-fixes audience=cli title="CLI search problems and empty results" -->
@@ -204,17 +204,17 @@ The `mcp.linkly.ai` gateway reports failures in two forms.
 
 **Tool errors** come back as a normal tool result marked as an error (`isError: true`). They mean the request was fine but something on the user's side blocked it. The text starts with a one-line summary, then the reason, a "What to do" list and, where one exists, an `Example:` of the call rewritten to work. Over the CLI they print as `Tool error: <text>`.
 
-| Summary starts with         | What it means and what to do                                                                                                                                                                                         |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Desktop unavailable`       | The call defaulted to local scope but the desktop couldn't be reached, or its MCP session expired. Start the desktop and reconnect its tunnel, **or** scope the call to a cloud library.                             |
-| `No local Desktop paired`   | No desktop is paired with this account at all. Either pair one, or use an explicit cloud library.                                                                                                                    |
-| `Pro subscription required` | The call targeted **local** content, which needs tunnel access — a Pro feature. See "Free vs Pro" below.                                                                                                             |
-| `Desktop timed out`         | The desktop didn't answer within 30 seconds — it may be busy indexing or asleep. Retry once with a narrower request (smaller `limit`, a specific library or folder).                                                 |
-| `UPDATE_REQUIRED`           | The connected desktop is too old for this tool over the tunnel. Update the desktop app, or scope the call to a cloud library.                                                                                        |
-| `Remote access has expired` | The account's Pro plan ended, so its computers can't be reached. Cloud libraries still work. To reach them again the user subscribes to Pro, then turns on **Allow remote access (internet)** again on the computer. |
-| `Device limit reached`      | The computer the call names isn't connected, because as many are online as the plan allows. The answer lists the online ones: use one of them, or ask the user to free a slot as it says.                            |
-| `Device not connected`      | The computer the call names isn't online. Use an online one from the answer and search again there (ids and paths of one computer don't work on another), or ask the user to open Linkly AI on it.                   |
-| `Ambiguous document id`     | The id doesn't say which computer it is on, and several are online. Search again and use the new ids.                                                                                                                |
+| Summary starts with         | What it means and what to do                                                                                                                                                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Desktop unavailable`       | The call defaulted to local scope but the desktop couldn't be reached, or its MCP session expired. Start the desktop and reconnect its tunnel, **or** scope the call to a cloud library.                                               |
+| `No local Desktop paired`   | No computer of this account has used remote access. Turn it on as the answer says (on the Free plan the first use includes a free trial: one computer, 7 days), or use an explicit cloud library.                                      |
+| `Pro subscription required` | The call targeted **local** content, which needs tunnel access — a Pro feature. See "Free vs Pro" below.                                                                                                                               |
+| `Desktop timed out`         | The desktop didn't answer within 30 seconds — it may be busy indexing or asleep. Retry once with a narrower request (smaller `limit`, a specific library or folder).                                                                   |
+| `UPDATE_REQUIRED`           | The connected desktop is too old for this tool over the tunnel. Update the desktop app, or scope the call to a cloud library.                                                                                                          |
+| `Remote access has expired` | The account's free trial or its Pro plan ended, so its computers can't be reached. Cloud libraries still work. To reach them again the user subscribes to Pro, then turns on **Allow remote access (internet)** again on the computer. |
+| `Device limit reached`      | The computer the call names isn't connected, because as many are online as the plan allows. The answer lists the online ones: use one of them, or ask the user to free a slot as it says.                                              |
+| `Device not connected`      | The computer the call names isn't online. Use an online one from the answer and search again there (ids and paths of one computer don't work on another), or ask the user to open Linkly AI on it.                                     |
+| `Ambiguous document id`     | The id doesn't say which computer it is on, and several are online. Search again and use the new ids.                                                                                                                                  |
 
 With several computers online, a `[device]` line at the end of a result or an error names the one the call went to.
 
@@ -238,11 +238,11 @@ Notes tools (`note_save`, and `search` / `list` with `scope="notes"`) never get 
 
 The gateway gates by **what the call targets**, not by where it came from:
 
-- **Local content over the tunnel is Pro-only.** On a Free plan, a call that defaults to local scope (or explicitly names a local library) returns a `Pro subscription required` tool error.
+- **Local content over the tunnel needs Pro or the free trial.** An account that uses remote access for the first time can use it on one computer for 7 days, counted from the first connection. After that, on a Free plan, a call that defaults to local scope (or explicitly names a local library) returns a `Remote access has expired` tool error. A trial is not repeated, and time on Pro counts as having used it.
 - **Linked cloud libraries are served on all plans.** Scoping to `library="cloud://owner/slug"` works on Free.
 - Purely local connections (no gateway) are unaffected — the desktop's own MCP server has no plan gating.
 
-So on a Free plan, "everything fails over `--remote` except cloud libraries" is expected behaviour, not a broken setup. Either scope to a cloud library, or use a local connection for local content.
+So on a Free plan whose trial is over, "everything fails over `--remote` except cloud libraries" is expected behaviour, not a broken setup. Either scope to a cloud library, or use a local connection for local content.
 
 <!-- guide: id=mcp-fixes audience=mcp -->
 ### MCP connection dropped

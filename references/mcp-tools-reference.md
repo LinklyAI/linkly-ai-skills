@@ -5,7 +5,7 @@ The Linkly AI desktop MCP server exposes nine tools: seven read-only document to
 
 **Server name:** `linkly-ai` (local Desktop MCP) or `linkly-ai-cloud` (the cloud gateway at `mcp.linkly.ai`, which exposes both your local libraries — via the desktop tunnel — and your linked cloud libraries). The local server advertises nine tools; the cloud gateway (and `linkly mcp --remote`) advertises eleven. Both may also list `pages`.
 
-**Notes are Desktop-only.** `note_save`, `list` with `scope="notes"`, and `search` with `scope="notes"` operate on plain Markdown files on the user's computer; there is no cloud notes store. On the cloud gateway all three are forwarded to the Desktop over the tunnel — so they need the Desktop online (which over the tunnel also means Pro) and have **no cloud library to fall back on** when it is not. `note_save` has no `library` parameter at all and rejects one as an unknown field; `list` and `search` do have one, but pairing it with `scope="notes"` is rejected when it names a cloud library — notes have no cloud counterpart to search.
+**Notes are Desktop-only.** `note_save`, `list` with `scope="notes"`, and `search` with `scope="notes"` operate on plain Markdown files on the user's computer; there is no cloud notes store. On the cloud gateway all three are forwarded to the Desktop over the tunnel — so they need the Desktop online (which over the tunnel also means Pro or the free trial) and have **no cloud library to fall back on** when it is not. `note_save` has no `library` parameter at all and rejects one as an unknown field; `list` and `search` do have one, but pairing it with `scope="notes"` is rejected when it names a cloud library — notes have no cloud counterpart to search.
 
 **Several computers, over the cloud gateway.** A call reaches one of the user's online computers: the one that `library` or an id names, else the default one, which the user chooses in the web dashboard. Ids and references from the gateway name their computer (`local://<device>/123`, such as `local://mac-1a2b3c4d/123`); pass them on as they are. `local://<device>/all` is everything on that computer, in a library or not. With two or more online, a result ends with a `[device]` line that says which one answered. The local desktop server serves one computer and knows none of this.
 
@@ -747,7 +747,7 @@ When you list a local directory by explicit `path` (`scope="folder"`, or a local
 ### Errors worth recognizing
 
 - **`UPDATE_REQUIRED`** — you are on the cloud gateway and the user's Desktop predates the three-scope `list`. Cloud libraries still work; local scopes need the Desktop updated.
-- **Pro paywall on local scopes** — over the gateway, listing local folders, notes, or a local library rides the Desktop tunnel, which is Pro. Cloud libraries list on the Free plan, and local content is free when the AI client runs on the same computer as the Desktop (local MCP, no tunnel).
+- **Pro paywall on local scopes** — over the gateway, listing local folders, notes, or a local library rides the Desktop tunnel, which needs Pro or the free trial. Cloud libraries list on the Free plan, and local content is free when the AI client runs on the same computer as the Desktop (local MCP, no tunnel).
 - **`cloud://` passed as `path` or with `scope="folder"`** — `folder` addresses local disk only. Use `scope="library"` with the `cloud://owner/slug` reference and a relative `path` prefix.
 - **`scope="library"` without `library`** — call `list_libraries` first, then pass one of the references it returns.
 

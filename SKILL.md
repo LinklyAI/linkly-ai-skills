@@ -36,7 +36,7 @@ Run both checks independently (skip a check if its prerequisite isn't there):
 **The connection decides which content is visible, and no tool call can cross that boundary.** This is the most common reason "the document is there but Linkly can't find it".
 
 - **Local** (`linkly` default, or the `linkly-ai` MCP server) / **LAN** (`--lan`): The user's **local** content only. `cloud://` references are rejected.
-- **Cloud gateway** (`--remote`, `linkly mcp --remote`, or the `linkly-ai-cloud` MCP server): Local content through the desktop tunnel (Pro, Desktop online) **and** linked **cloud** libraries (every plan, Desktop may be offline). Also the only place for `library_search` / `library_link`.
+- **Cloud gateway** (`--remote`, `linkly mcp --remote`, or the `linkly-ai-cloud` MCP server): Local content through the desktop tunnel (Pro or the free trial, Desktop online) **and** linked **cloud** libraries (every plan, Desktop may be offline). Also the only place for `library_search` / `library_link`.
 - **Several computers online** (cloud gateway): each call looks on one computer, the one that `--library` (MCP: `library`) or an id names, else the default one. `linkly list-libraries --remote` (MCP: `list_libraries`) shows which ones are online and what to pass: `local://<device>/all` is everything on one. If the user did not name a computer and the default one does not have it, search the other online computers before you say it was not found, and tell the user which computer it is on. A new note goes to the default one.
 
 - If the user asks for cloud content on a local or LAN connection, tell them to switch connection; don't retry.
