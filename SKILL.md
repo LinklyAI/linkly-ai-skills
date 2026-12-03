@@ -37,6 +37,7 @@ Run both checks independently (skip a check if its prerequisite isn't there):
 
 - **Local** (`linkly` default, or the `linkly-ai` MCP server) / **LAN** (`--lan`): The user's **local** content only. `cloud://` references are rejected.
 - **Cloud gateway** (`--remote`, `linkly mcp --remote`, or the `linkly-ai-cloud` MCP server): Local content through the desktop tunnel (Pro, Desktop online) **and** linked **cloud** libraries (every plan, Desktop may be offline). Also the only place for `library_search` / `library_link`.
+- **Several computers online** (cloud gateway): each call looks on one computer, the one that `--library` (MCP: `library`) or an id names, else the default one. `linkly list-libraries --remote` (MCP: `list_libraries`) shows which ones are online and what to pass: `local://<device>/all` is everything on one. If the user did not name a computer and the default one does not have it, search the other online computers before you say it was not found, and tell the user which computer it is on. A new note goes to the default one.
 
 - If the user asks for cloud content on a local or LAN connection, tell them to switch connection; don't retry.
 - **Notes** exist only on the Desktop, whatever the connection. If it is unreachable there is nothing to fall back on: say so, and don't report the notes as lost.
@@ -96,7 +97,7 @@ linkly search "doubt disagree unsourced" --scope annotations
 - Write one complete question, keeping the names, dates and terms the user gave; for a document in another language, put it in both languages. Pass an exact identifier, code or error message as is.
 - Start with a small limit (5–10). After two misses, translate the key terms, then try synonyms or a broader term, before saying it isn't there.
 - `--type` for a format the user named; `--path-glob` is a substring match on the path; `--library` only when the user names one.
-- `--scope notes` searches the user's notes (and ignores `--path-glob` and a local `--library`); `--scope annotations` searches only what the user wrote on their clips.
+- `--scope notes` searches the user's notes (and ignores `--path-glob` and a local `--library`, except for the computer it names); `--scope annotations` searches only what the user wrote on their clips.
 - A cloud library with a path, type or time filter is searched by keywords only: use real keywords there.
 - `doc_id` is opaque: pass it on verbatim, never invent or reshape it.
 - Results may carry a `verdict` and `answer_probability` (Enhanced ranking): read the highest first. `no_answer: true` means none of the judged results is likely; the library may still hold the answer. Say this search did not find it, and try at most one rephrased search. Details: `references/mcp-tools-reference.md` (`search`).
@@ -105,7 +106,7 @@ More: `references/search-strategies.md`.
 
 ### Step 2: Outline or grep
 
-- **`outline`** on a long document (300+ lines) with `has_outline: true`, when you don't know the wording. One call takes local IDs or cloud IDs, not both.
+- **`outline`** on a long document (300+ lines) with `has_outline: true`, when you don't know the wording. One call takes local IDs of one computer or cloud IDs, not both.
 - **`grep`** when you know the exact text, in the document's language.
 
 ```bash
@@ -138,7 +139,7 @@ Everything else: `references/mcp-tools-reference.md` (`read`).
 
 ```bash
 linkly note-save --mode create --content "..."
-linkly note-save --mode edit --note-id <uuid> --base-version <version> --content "..."
+linkly note-save --mode edit --note-id <id> --base-version <version> --content "..."
 ```
 
 - **Never add tags on your own**; pass only tags the user asked for. Inline `#tags` in the body are the note's tags; write `\#114` for a literal `#`.
@@ -176,9 +177,9 @@ Answers, errors and limits: `references/mcp-tools-reference.md` (`pages`); flags
 <!-- guide: id=libraries audience=all -->
 ## Libraries
 
-Libraries scope a search: **local** (`local://<id>` or a plain name) and **cloud** (`cloud://<owner>/<slug>`). `list_libraries` shows what is searchable now.
+Libraries scope a search: **local** (`local://<id>` or a plain name; through the cloud gateway `local://<device>/<id>`) and **cloud** (`cloud://<owner>/<slug>`). `list_libraries` shows what is searchable now.
 
-**Omitting `library` searches all local content, never cloud libraries.** Each cloud library must be named, one call each. So an empty result means either that it isn't in the local index, or that it is in a cloud library you didn't search; don't report the first without ruling out the second.
+**Omitting `library` searches all local content, never cloud libraries.** With several computers online that is the default computer's. Each cloud library and each other computer must be named, one call each. So an empty result means either that it isn't in the index you searched, or that it is in a cloud library or on a computer you didn't search; don't report the first without ruling out the second.
 
 - Pass `library` only when the user names one or is already working in one.
 - A cloud library that isn't linked (cloud gateway only): `library_search` finds it, `library_link` links it. `library_search` finds libraries; `search` finds documents.

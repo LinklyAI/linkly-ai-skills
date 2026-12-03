@@ -244,6 +244,8 @@ The real address and port are in **Agent usage → View MCP connection settings*
 
 **Remote access (Pro):** sign in, then **Agent usage → Management → Allow remote access (internet)** (needs **Allow local access**) and wait for **Connected**. In the cloud app add `https://mcp.linkly.ai/mcp` and approve the OAuth sign-in. The desktop app must stay running. Status meanings: **Connecting**, **Connected**, **Not signed in**, **Pro required**, **Connection failed** (hover for the reason). Behind a proxy: **Settings → Network → Route the MCP tunnel through the proxy**. Revoke authorized apps on the web: dashboard → **Security** → **Authorized apps**.
 
+**Several computers:** sign in to the same account on each (Linkly AI 1.2.0 or later) and turn on **Allow remote access (internet)**. Pro allows 3 online at a time, Max 6; two more wait and connect on their own when a slot is free. A computer that waits still shows **Connected** in its own window; the web dashboard's home page shows which ones are online and which wait. An AI app looks on one computer per call: the one the user names, else the default one, else the one used last. The home page also sets the default one and, while others wait, disconnects one. To stop using a computer, turn the switch off on it; for a lost one, delete its API key at dashboard → **Security**.
+
 **Turning access off:** **Allow local access** off stops every agent from reaching this Desktop, including over LAN and remote access (those switches are disabled with it). Linked cloud libraries and Linkly AI Pages still work through the cloud gateway. **Stop** on the status card stops the MCP server.
 
 **See which apps read your files:** **Agent usage → Overview** and the **Log** tab (needs **Keep an access log**).
@@ -261,7 +263,7 @@ The real address and port are in **Agent usage → View MCP connection settings*
 - **Sign out:** **Settings → Account → Sign Out** — clears local credentials only; indexes, chats and cloud content are kept.
 - **Free** covers all local features, MCP / CLI / Skills, the clipper, Creations, privacy protection, basic official models, private cloud libraries and Linkly AI Pages. **Pro** adds frontier official models, higher quotas, remote access, public / showcase cloud libraries, cloud embedding, OCR and transcription, Enhanced ranking and password Pages. Limits and prices: https://linkly.ai/pricing.
 - **Subscribe** on the pricing page; **cancel** via dashboard avatar menu → **My subscription**.
-- Multiple computers: sign in on each; quota is per account. Custom model providers are set up per computer.
+- Multiple computers: sign in on each, with no limit; quota is per account. Remote access works on up to 3 at a time, with Max on 6 (section 12). Custom model providers are set up per computer.
 
 <!-- guide: id=app-data-privacy audience=all title="Data, privacy and maintenance" -->
 ## 14. Data, privacy and maintenance

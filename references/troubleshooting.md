@@ -204,27 +204,34 @@ The `mcp.linkly.ai` gateway reports failures in two forms.
 
 **Tool errors** come back as a normal tool result marked as an error (`isError: true`). They mean the request was fine but something on the user's side blocked it. The text starts with a one-line summary, then the reason, a "What to do" list and, where one exists, an `Example:` of the call rewritten to work. Over the CLI they print as `Tool error: <text>`.
 
-| Summary starts with         | What it means and what to do                                                                                                                                                             |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Desktop unavailable`       | The call defaulted to local scope but the desktop couldn't be reached, or its MCP session expired. Start the desktop and reconnect its tunnel, **or** scope the call to a cloud library. |
-| `No local Desktop paired`   | No desktop is paired with this account at all. Either pair one, or use an explicit cloud library.                                                                                        |
-| `Pro subscription required` | The call targeted **local** content, which needs tunnel access — a Pro feature. See "Free vs Pro" below.                                                                                 |
-| `Desktop timed out`         | The desktop didn't answer within 30 seconds — it may be busy indexing or asleep. Retry once with a narrower request (smaller `limit`, a specific library or folder).                     |
-| `UPDATE_REQUIRED`           | The connected desktop is too old for this tool over the tunnel. Update the desktop app, or scope the call to a cloud library.                                                            |
+| Summary starts with         | What it means and what to do                                                                                                                                                                                         |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Desktop unavailable`       | The call defaulted to local scope but the desktop couldn't be reached, or its MCP session expired. Start the desktop and reconnect its tunnel, **or** scope the call to a cloud library.                             |
+| `No local Desktop paired`   | No desktop is paired with this account at all. Either pair one, or use an explicit cloud library.                                                                                                                    |
+| `Pro subscription required` | The call targeted **local** content, which needs tunnel access — a Pro feature. See "Free vs Pro" below.                                                                                                             |
+| `Desktop timed out`         | The desktop didn't answer within 30 seconds — it may be busy indexing or asleep. Retry once with a narrower request (smaller `limit`, a specific library or folder).                                                 |
+| `UPDATE_REQUIRED`           | The connected desktop is too old for this tool over the tunnel. Update the desktop app, or scope the call to a cloud library.                                                                                        |
+| `Remote access has expired` | The account's Pro plan ended, so its computers can't be reached. Cloud libraries still work. To reach them again the user subscribes to Pro, then turns on **Allow remote access (internet)** again on the computer. |
+| `Device limit reached`      | The computer the call names isn't connected, because as many are online as the plan allows. The answer lists the online ones: use one of them, or ask the user to free a slot as it says.                            |
+| `Device not connected`      | The computer the call names isn't online. Use an online one from the answer and search again there (ids and paths of one computer don't work on another), or ask the user to open Linkly AI on it.                   |
+| `Ambiguous document id`     | The id doesn't say which computer it is on, and several are online. Search again and use the new ids.                                                                                                                |
+
+With several computers online, a `[device]` line at the end of a result or an error names the one the call went to.
 
 Notes tools (`note_save`, and `search` / `list` with `scope="notes"`) never get the cloud-library suggestion: notes exist only on the desktop, so the only fix is to make it reachable. Don't report the notes as lost.
 
 **Protocol errors** carry a JSON-RPC `code` and a `data` object with `reason` and `guidance`. They mean the request itself needs changing, or the cloud side failed.
 
-| Code     | Situation                   | What it means and what to do                                                                                           |
-| -------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `-32602` | Invalid arguments           | A parameter is missing or malformed. `data.reason` names it; check the tool's schema.                                  |
-| `-32602` | Namespace conflict          | `doc_id` and `library` point to different namespaces (one local, one cloud). Pass a matching pair, or drop `library`.  |
-| `-32602` | Mixed outline doc_ids       | One `outline` call mixed `local://` and `cloud://` IDs. Split into one call per backend.                               |
-| `-32602` | Invalid doc_id              | The ID is stale (documents were re-indexed) or never existed. Search again for fresh IDs — never hand-edit a `doc_id`. |
-| `-32601` | Unknown tool                | The tool name isn't recognized by this server — usually a version gap. See "Version Mismatch Issues" below.            |
-| `-32002` | Cloud library not found     | The `cloud://owner/slug` doesn't resolve. Re-check it with `list_libraries` — slugs can be renamed on the web side.    |
-| `-32000` | Cloud tool execution failed | The cloud backend errored while running the tool. Retry; if it persists, report it.                                    |
+| Code     | Situation                       | What it means and what to do                                                                                           |
+| -------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `-32602` | Invalid arguments               | A parameter is missing or malformed. `data.reason` names it; check the tool's schema.                                  |
+| `-32602` | Namespace conflict              | `doc_id` and `library` point to different namespaces (one local, one cloud). Pass a matching pair, or drop `library`.  |
+| `-32602` | Mixed outline doc_ids           | One `outline` call mixed `local://` and `cloud://` IDs. Split into one call per backend.                               |
+| `-32602` | References on different devices | One call named documents, or a library and documents, on different computers. Call the tool once for each computer.    |
+| `-32602` | Invalid doc_id                  | The ID is stale (documents were re-indexed) or never existed. Search again for fresh IDs — never hand-edit a `doc_id`. |
+| `-32601` | Unknown tool                    | The tool name isn't recognized by this server — usually a version gap. See "Version Mismatch Issues" below.            |
+| `-32002` | Cloud library not found         | The `cloud://owner/slug` doesn't resolve. Re-check it with `list_libraries` — slugs can be renamed on the web side.    |
+| `-32000` | Cloud tool execution failed     | The cloud backend errored while running the tool. Retry; if it persists, report it.                                    |
 
 <!-- guide: id=free-vs-pro audience=all title="Free vs Pro" -->
 ### Free vs Pro
