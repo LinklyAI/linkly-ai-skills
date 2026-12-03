@@ -343,7 +343,7 @@ A `save` with `--file-path` also sends the file to the upload address its answer
 | Option                            | Description                                                                                                                 |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `--file-path <path>`              | save: the file to publish and upload (Markdown, HTML, PDF, PNG, JPEG, GIF, WebP, SVG); may be a relative path. A Markdown or HTML file's local images go with it (CLI 1.4.0+) |
-| `--content <text>`                | save: the Markdown or HTML text itself, instead of a file; `-` reads it from stdin. Needs `--content-type`. Markdown stops at 16 MiB; HTML over 16 MiB is uploaded as a `.html` file would be, its link made from `--title` or its own `<title>` |
+| `--content <text>`                | save: the Markdown or HTML text itself, instead of a file; `-` reads it from stdin. Needs `--content-type`. Markdown stops at 16 MiB; HTML over 16 MiB is uploaded as a `.html` file would be, its link made from `--title` or its own `<title>` (CLI 1.4.0+) |
 | `--content-type <type>`           | save with `--content`: `markdown` or `html`                                                                                 |
 | `--title <title>`                 | save, update: the Page title; with `--content`, a new Page's link is made from it                                                                                                |
 | `--description <text>`            | save, update: one sentence about the Page                                                                                   |
