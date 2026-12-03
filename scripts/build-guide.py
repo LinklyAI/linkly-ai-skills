@@ -15,6 +15,18 @@ part of the guide. A marker reusing an earlier id appends to that section.
 audience: any of cli, desktop, gateway; `all` and `mcp` (desktop + gateway)
 are shorthands. title defaults to the heading text.
 
+Inside a section, text for some audiences only sits between two lines:
+
+    <!-- only: cli -->
+    linkly search "query" --limit 10
+    <!-- only: mcp -->
+    search({ query: "query", limit: 10 })
+    <!-- only: end -->
+
+`<!-- only: ... -->` takes the same audience names; each such line ends the
+previous block and `<!-- only: end -->` returns to text for everyone. Not in
+docs/app-guide.md, which the desktop app's chat also reads as it is.
+
 Outputs, in --out (default dist/guide):
   guide-cli.json, guide-desktop.json, guide-gateway.json
   guide-cases.json   expected answers for a fixed set of calls; every
@@ -86,6 +98,9 @@ HIT_LINE_CHARS = 160
 MAX_TERMS = 10
 
 MARKER = re.compile(r"^<!-- guide: (.*) -->$")
+ONLY = re.compile(r"^<!-- only: (.*) -->$")
+# Read as it is by the desktop app's chat, which knows nothing of `only` blocks.
+NO_ONLY_BLOCKS = ("docs/app-guide.md",)
 ATTR = re.compile(r'(\w+)=("([^"]*)"|\S+)')
 HEADING = re.compile(r"^(#{1,6}) (.*)$")
 ID_FORMAT = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -108,13 +123,7 @@ def parse_marker(text, where):
         raise BuildError(f"{where}: marker needs id and audience")
     if not ID_FORMAT.match(attrs["id"]):
         raise BuildError(f"{where}: bad id {attrs['id']!r}")
-    audience = []
-    for part in attrs["audience"].split(","):
-        for a in SHORTHANDS.get(part, (part,)):
-            if a not in AUDIENCES:
-                raise BuildError(f"{where}: unknown audience {part!r}")
-            if a not in audience:
-                audience.append(a)
+    audience = parse_audiences(attrs["audience"], where)
     return {"id": attrs["id"], "audience": [a for a in AUDIENCES if a in audience], "title": attrs.get("title")}
 
 
@@ -124,10 +133,52 @@ def strip_anchor_links(text):
     return re.sub(r"\[([^\]]+)\]\((?:[\w./-]*\.md)?#[^)]*\)", r"\1", text)
 
 
+def parse_audiences(text, where):
+    audience = []
+    for part in text.split(","):
+        for a in SHORTHANDS.get(part.strip(), (part.strip(),)):
+            if a not in AUDIENCES:
+                raise BuildError(f"{where}: unknown audience {part.strip()!r}")
+            if a not in audience:
+                audience.append(a)
+    return audience
+
+
+def select_audience_text(text, audience, where):
+    """The text with the `<!-- only: ... -->` blocks for other audiences left out."""
+    out = []
+    keep = True
+    in_block = False
+    in_code = False
+    had_block = False
+    for line in text.split("\n"):
+        if line.startswith("```"):
+            in_code = not in_code
+        m = None if in_code else ONLY.match(line)
+        if m:
+            if m.group(1).strip() == "end":
+                if not in_block:
+                    raise BuildError(f"{where}: `only: end` without a block")
+                keep, in_block = True, False
+            else:
+                keep, in_block = audience in parse_audiences(m.group(1), where), True
+                had_block = True
+            continue
+        if keep:
+            out.append(line)
+    if in_block:
+        raise BuildError(f"{where}: `only` block not closed with `<!-- only: end -->`")
+    if not had_block:
+        return text
+    # A dropped block leaves the blank lines around it: one is enough.
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(tidy(out)))
+
+
 def resolve_references(section, audience, mine, everywhere):
-    """The body as `audience` reads it: `{{a|b}}` alternatives turned into a
-    section it has. Fails on a reference to a section it lacks."""
-    text = section["body"]
+    """The body as `audience` reads it: `only` blocks for other audiences left
+    out, `{{a|b}}` alternatives turned into a section it has. Fails on a
+    reference to a section it lacks."""
+    text = select_audience_text(section["body"], audience, f"section {section['id']}")
 
     def pick(m):
         for ref in m.group(1).split("|"):
@@ -182,6 +233,8 @@ def collect_sections():
             line = lines[i]
             if line.startswith("```"):
                 in_code = not in_code
+            if not in_code and rel in NO_ONLY_BLOCKS and ONLY.match(line):
+                raise BuildError(f"{rel}:{i + 1}: no `only` blocks here; the desktop app's chat reads this file as it is")
             m = None if in_code else MARKER.match(line)
             if not m:
                 if current is not None:

@@ -164,7 +164,7 @@ A `read` response may say the text is incomplete (`ocr_pending` in JSON). That m
 <!-- guide: id=note-errors audience=all title="Note operations fail" -->
 #### Note operations fail
 
-- **`NOTE_VERSION_CONFLICT`** — someone (or something) changed the note since you read it. The error carries the actual version. Re-read via `linkly list --scope notes`, merge your change into the current body, then retry with the fresh `base_version`. **Never retry by blindly reusing the old version.**
+- **`NOTE_VERSION_CONFLICT`** — someone (or something) changed the note since you read it. The error carries the actual version. Re-read it with `list` (scope `notes`), merge your change into the current body, then retry with the fresh `base_version`. **Never retry by blindly reusing the old version.**
 - **`NOTE_INVALID_INPUT`** — either a required field is missing (`edit` needs `note_id` + `base_version`), or the content uses Markdown outside the allowed subset. The error lists the offending constructs. Allowed: paragraphs, line breaks, bold, strikethrough, lists. Not allowed: headings, italics, blockquotes, code, links, images, raw HTML, rules, tables, task lists, footnotes.
 - **`NOTE_NOT_FOUND`** — the `note_id` doesn't exist; re-list to get a current one.
 - **Tags can't be edited in the app UI on an AI-written note** — a note written by an old Desktop (< 0.11.0) may store tags only in YAML. Since 0.11.0, tags live in the body as `#tokens`; one agent edit materializes the legacy tags into the body and the note heals itself.
@@ -235,7 +235,7 @@ The gateway gates by **what the call targets**, not by where it came from:
 - **Linked cloud libraries are served on all plans.** Scoping to `library="cloud://owner/slug"` works on Free.
 - Purely local connections (no gateway) are unaffected — the desktop's own MCP server has no plan gating.
 
-So on a Free plan, "everything fails over `--remote` except cloud libraries" is expected behaviour, not a broken setup. Either scope to a cloud library, or use a local connection for local content.
+So on a Free plan, "everything fails over the cloud gateway except cloud libraries" is expected behaviour, not a broken setup. Either scope to a cloud library, or use a local connection for local content.
 
 <!-- guide: id=mcp-fixes audience=mcp -->
 ### MCP connection dropped
@@ -246,6 +246,7 @@ So on a Free plan, "everything fails over `--remote` except cloud libraries" is 
 <!-- guide: id=version-mismatch audience=all title="Version mismatch problems" -->
 ## Version Mismatch Issues
 
+<!-- only: cli -->
 ### CLI version outdated
 
 The CLI evolves alongside the desktop app. An outdated CLI may be missing commands, parameters, or have incompatible argument syntax. (The versions below are the **CLI's own** required versions; the separate **desktop** version thresholds are in "Desktop app version outdated" further down.) Common symptoms:
@@ -275,6 +276,11 @@ After updating, verify with `linkly --version` and retry.
 > Forward-compatibility note (read when symptoms below appear). For routine diagnostics start with **First: Run `linkly doctor`** above — that will surface a version gap as part of its checklist.
 
 The opposite mismatch also bites: the CLI is up to date but the desktop app on the other end is on an older release whose MCP server doesn't expose the newer tools or parameters yet. Symptoms:
+<!-- only: mcp -->
+### Desktop app version outdated
+
+The desktop app may be on an older release whose MCP server doesn't expose the newer tools or parameters yet. Symptoms:
+<!-- only: end -->
 
 - `Error: ... unknown tool '<name>'` (or "tool not found" / "method not found") — that tool doesn't exist in the desktop's MCP surface yet
 - `Error: ... unknown field '<param>'` — the tool exists but not that parameter
@@ -286,7 +292,9 @@ Known thresholds worth naming to the user:
 - **Desktop 0.11.0** — `list` with `scope="folder"` / `scope="library"`, and additive `note_save` tags. Below it, CLI v0.6.1 refuses outright on a local or LAN connection rather than sending a call that would misbehave; over the cloud gateway you get `UPDATE_REQUIRED` for the local scopes while cloud libraries keep working.
 - **Linkly AI Pages** — a Desktop that predates it has no `pages` tool: the local server doesn't list it, and `linkly pages` in CLI 1.1.1 and older answers `This connection has no pages tool`. Update the desktop app; if it is already up to date, Linkly AI Pages is not available for this account. CLI 1.2.0+ does not depend on the Desktop for `pages`: it answers `Sign in with linkly auth login …` when it has no key, and `Linkly AI Pages is not available for this account` when the account does not have it. Over the cloud gateway (`--remote`, or the `linkly-ai-cloud` connector) `pages` does not depend on the Desktop.
 
+<!-- only: cli -->
 **Diagnose with `linkly status`** — it prints the desktop's version alongside the CLI's, and recent CLI builds show a ⚠ banner under the `App` line naming the features the desktop is too old for.
+<!-- only: end -->
 
 **Fix:** update the desktop app: Settings → About → Check for Updates, or download the latest installer from [linkly.ai](https://linkly.ai). As a rule, keep the desktop app and the CLI both current — the MCP surface has grown steadily (library scoping, path and time filters, `find_paths`, cloud libraries, media and OCR types, notes), and every gap shows up as one of the symptoms above.
 

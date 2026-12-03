@@ -59,25 +59,41 @@ A Linkly API key (`lkai_…`) or LAN token opens the user's documents to whoever
 
 ### Step 0: Find paths
 
-When the user names a folder, app or drive by a fuzzy or cross-language word ("in my WeChat", "in the linkly-ai repo") and you don't know the path, run `find_paths` with several variants, then pass a distinctive segment to `search` as `--path-glob`, or a candidate's `path` to `list`. Never guess a path. If it returns no folders, `search` without `--path-glob`. Skip it for pure content or file-type queries.
+When the user names a folder, app or drive by a fuzzy or cross-language word ("in my WeChat", "in the linkly-ai repo") and you don't know the path, run `find_paths` with several variants, then pass a distinctive segment to `search` as a path glob, or a candidate's `path` to `list`. Never guess a path. If it returns no folders, `search` without a path glob. Skip it for pure content or file-type queries.
 
+<!-- only: cli -->
 ```bash
 linkly find-paths --patterns WeChat,微信,wxid --limit 5
 linkly search "购物订单" --path-glob "*xinWeChat*"
 ```
+<!-- only: mcp -->
+```text
+find_paths({ patterns: ["WeChat", "微信", "wxid"], limit: 5 })
+search({ query: "购物订单", path_glob: "*xinWeChat*" })
+```
+<!-- only: end -->
 
 ### Step 0b: List a container
 
+<!-- only: cli -->
 ```bash
 linkly list --scope folder --path /Users/me/Documents/reports
 linkly list --scope library --library my-research --limit 200 --no-snippet
 linkly list --scope notes --tags project
 ```
+<!-- only: mcp -->
+```text
+list({ scope: "folder", path: "/Users/me/Documents/reports" })
+list({ scope: "library", library: "my-research", limit: 200, snippet: false })
+list({ scope: "notes", tags: ["project"] })
+```
+<!-- only: end -->
 
 `path` is an address, not a glob: absolute for local, relative to the root for a cloud library. With `has_more: true` you hold the newest (`recent`), oldest or A→Z slice: say which, and page with `offset` when completeness matters. `total: 0` can mean a missing path, a path outside the indexed folders or an empty one; relay which the answer gives. Parameters: {{cli-list|tool-list}}.
 
 ### Step 1: Search
 
+<!-- only: cli -->
 ```bash
 linkly search "what did we decide about the pricing tiers in the Q3 review?" --limit 10
 linkly search "API design" --library my-research --type pdf,md
@@ -85,11 +101,25 @@ linkly search "Q3 report" --modified-after 2024-07-01 --modified-before 2024-09-
 linkly search "weekly retro" --time-sort newest --limit 5
 linkly search "doubt disagree unsourced" --scope annotations
 ```
+<!-- only: mcp -->
+```text
+search({ query: "what did we decide about the pricing tiers in the Q3 review?", limit: 10 })
+search({ query: "API design", library: "my-research", doc_types: ["pdf", "md"] })
+search({ query: "Q3 report", modified_after: "2024-07-01", modified_before: "2024-09-30" })
+search({ query: "weekly retro", time_sort: "newest", limit: 5 })
+search({ query: "doubt disagree unsourced", scope: "annotations" })
+```
+<!-- only: end -->
 
 - Write one complete question, keeping the names, dates and terms the user gave; for a document in another language, put it in both languages. Pass an exact identifier, code or error message as is.
 - Start with a small limit (5–10). After two misses, translate the key terms, then try synonyms or a broader term, before saying it isn't there.
+<!-- only: cli -->
 - `--type` for a format the user named; `--path-glob` is a substring match on the path; `--library` only when the user names one.
 - `--scope notes` searches the user's notes (and ignores `--path-glob` and a local `--library`); `--scope annotations` searches only what the user wrote on their clips.
+<!-- only: mcp -->
+- `doc_types` for a format the user named; `path_glob` is a substring match on the path; `library` only when the user names one.
+- `scope: "notes"` searches the user's notes (and ignores `path_glob` and a local `library`); `scope: "annotations"` searches only what the user wrote on their clips.
+<!-- only: end -->
 - A cloud library with a path, type or time filter is searched by keywords only: use real keywords there.
 - `doc_id` is opaque: pass it on verbatim, never invent or reshape it.
 - Results may carry a `verdict` and `answer_probability` (Enhanced ranking): read the highest first. `no_answer: true` means none of the judged results is likely; the library may still hold the answer. Say this search did not find it, and try at most one rephrased search. Details: {{cli-search|tool-search-response}}.
@@ -101,21 +131,39 @@ More: `query-crafting`, `search-filters`, `search-patterns`.
 - **`outline`** on a long document (300+ lines) with `has_outline: true`, when you don't know the wording. One call takes local IDs or cloud IDs, not both.
 - **`grep`** when you know the exact text, in the document's language.
 
+<!-- only: cli -->
 ```bash
 linkly outline <ID1> <ID2>
 linkly grep "error|warning" <ID> -i -C 3
 ```
+<!-- only: mcp -->
+```text
+outline({ doc_ids: ["<ID1>", "<ID2>"] })
+grep({ pattern: "error|warning", doc_id: "<ID>", case_insensitive: true, context: 3 })
+```
+<!-- only: end -->
 
 ### Step 3: Read
 
+<!-- only: cli -->
 ```bash
 linkly read <ID>
 linkly read <ID> --offset 50 --limit 100
 ```
+<!-- only: mcp -->
+```text
+read({ doc_id: "<ID>" })
+read({ doc_id: "<ID>", offset: 50, limit: 100 })
+```
+<!-- only: end -->
 
 - Up to 200 lines: read it whole. Longer: go by `outline`, or page with `offset`. After a `grep` hit, read the whole section around it.
 - **Content unavailable** (cloud placeholder, no audio track, failed transcription, wrong signature) is final: report the reason and don't retry.
-- **Images:** OCR text is in the result. Ask for the image itself only when the text can't answer: `include_image=true` for an image document, `image="p3-1"` for a `[Image p3-1]` inside a scanned PDF (CLI: `--image p3-1` saves it to a file). Local documents only.
+<!-- only: cli -->
+- **Images:** OCR text is in the result. Ask for the image itself only when the text can't answer: `--image p3-1` saves a `[Image p3-1]` inside a scanned PDF to a file. Local documents only.
+<!-- only: mcp -->
+- **Images:** OCR text is in the result. Ask for the image itself only when the text can't answer: `include_image: true` for an image document, `image: "p3-1"` for a `[Image p3-1]` inside a scanned PDF. Local documents only.
+<!-- only: end -->
 - **User annotations** on a clip follow the first page. The quoted passage is the source's; the text after `—` is the user's. Attribute each.
 
 Everything else: {{cli-read|tool-read}}.
@@ -123,16 +171,23 @@ Everything else: {{cli-read|tool-read}}.
 <!-- guide: id=notes audience=all title="Notes (local Markdown cards)" -->
 ## Notes (Local Markdown Cards)
 
-| Goal                  | Tool                             |
-| --------------------- | -------------------------------- |
-| Browse, filter by tag | `list` with `scope="notes"`      |
-| Find by content       | `search` with `scope="notes"`    |
-| Create or rewrite     | `note_save` (`linkly note-save`) |
+| Goal                  | Tool                          |
+| --------------------- | ----------------------------- |
+| Browse, filter by tag | `list` with `scope="notes"`   |
+| Find by content       | `search` with `scope="notes"` |
+| Create or rewrite     | `note_save`                   |
 
+<!-- only: cli -->
 ```bash
 linkly note-save --mode create --content "..."
 linkly note-save --mode edit --note-id <uuid> --base-version <version> --content "..."
 ```
+<!-- only: mcp -->
+```text
+note_save({ mode: "create", content: "..." })
+note_save({ mode: "edit", note_id: "<uuid>", base_version: "<version>", content: "..." })
+```
+<!-- only: end -->
 
 - **Never add tags on your own**; pass only tags the user asked for. Inline `#tags` in the body are the note's tags; write `\#114` for a literal `#`.
 - `edit` needs `note_id` and `base_version` from `list`. On `NOTE_VERSION_CONFLICT`, read again, merge, retry; never overwrite blindly.
@@ -182,17 +237,25 @@ Errors and who may link: {{tool-library-link|gateway-errors|connection-scope}}.
 <!-- guide: id=explore-and-analyze audience=all title="Explore and analyze" -->
 ## Explore
 
-`linkly explore [--library <name>]` gives an overview: types, folders, keywords and the last 7 days' changes. Use it when the user wants to know what they have, or has no topic yet; then `search` with what it shows.
+`explore` (optionally for one library) gives an overview: types, folders, keywords and the last 7 days' changes. Use it when the user wants to know what they have, or has no topic yet; then `search` with what it shows.
 
 ## Analyze
 
-`linkly analyze [--sections <list>]` (MCP: `analyze`) counts and measures the indexed files and answers in JSON: how many, how big, how old, by type, folder and time, duplicates, the most common words and the topics they form. Use it for "how many / how big / which folders take the most space / find my duplicates" questions and for a report or a chart about the files. It opens no document: to find or read one, use `search` and `read`.
+`analyze` counts and measures the indexed files and answers in JSON: how many, how big, how old, by type, folder and time, duplicates, the most common words and the topics they form. Use it for "how many / how big / which folders take the most space / find my duplicates" questions and for a report or a chart about the files. It opens no document: to find or read one, use `search` and `read`.
 
+<!-- only: cli -->
 ```bash
 linkly analyze                                   # the summary alone
 linkly analyze --sections types,folders
 linkly analyze --sections duplicates --path /Users/me/Documents
 ```
+<!-- only: mcp -->
+```text
+analyze({})                                                     # the summary alone
+analyze({ sections: ["types", "folders"] })
+analyze({ sections: ["duplicates"], path: "/Users/me/Documents" })
+```
+<!-- only: end -->
 
 Ask only for the sections you will use. Local files only: a cloud library is not counted. A Desktop without the tool answers `Unknown tool`: tell the user to update Desktop and go on with `explore`. Sections and fields: {{cli-analyze|tool-analyze}}.
 
@@ -217,7 +280,7 @@ More: `troubleshooting-start`.
 2. **Check the user's details against the document.** A year, count or name in the question is a clue; if the document says otherwise, say so and answer what they actually want.
 3. **For summaries, find every relevant document first.** Search with several phrasings, read the relevant sections of each, and say what you read and what you didn't cover.
 4. **Don't present a similar document as the answer.** Say what you found and that it isn't the one they meant.
-5. **Read the default output;** use `--json` only when a program parses it or you need exact fields.
+5. **Read the default output;** ask for JSON only when a program parses it or you need exact fields.
 6. **Cite title, path and line numbers.** Open a hit with `read`, `grep` or `outline` before citing it.
 
 Examples: `answer-accuracy`.

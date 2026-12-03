@@ -186,6 +186,7 @@ The skill itself is short: it tells the agent when to use Linkly AI, to read the
 ## The guide
 
 - `<!-- guide: id=… audience=… -->` lines above headings cut `docs/` into sections. `audience` is any of `cli`, `desktop`, `gateway`, or `all` / `mcp` for short. `docs/overview.*.md` holds the introduction each audience sees first. Refer to other parts by section id, not by file name; the build refuses file names.
+- Text for some audiences only goes between `<!-- only: cli -->` (or `mcp`, `desktop`, …) and `<!-- only: end -->` lines: CLI commands for `cli`, tool calls for `mcp`. Not in `docs/app-guide.md`, which the desktop app's chat reads as it is.
 - `scripts/build-guide.py` builds one JSON file per audience into `dist/guide/`, plus `guide-cases.json`: the exact answers every implementation of the tool must give. CI runs it on every pull request.
 - The guide is released on its own `guide-v*` tags (`scripts/release-guide.sh`), so documentation updates never change the skill's version. Update the text when a feature merges; tag after the feature has shipped. The CLI and the desktop app pick a release up with their `scripts/sync-guide.sh`; the cloud gateway serves it within minutes.
 - `scripts/package.sh` releases both: it compares the guide with the last guide release and the skill's files with the last skill release, recommends what to release (guide, skill or both) and lets you choose.

@@ -479,7 +479,7 @@ Matching lines are shown with a `>` marker and line numbers:
   78>	  const [isLoading, setIsLoading] = useState(false);
 ```
 
-Use the line numbers with `read --offset` to see more surrounding context.
+Use the line numbers as `read`'s `offset` to see more surrounding context.
 
 <!-- guide: id=tool-read audience=mcp title="read tool: parameters" -->
 ## read
@@ -682,7 +682,7 @@ JSON mode returns `scope`, `target`, `total`, `items`, `offset`, `limit`, `has_m
 | `available_tags`      | Tags in use across **all** notes — computed before filtering, top 50 by usage, same snapshot as this page |
 | `available_tags_hint` | Fixed guidance on reusing those tags                                                                      |
 
-Each item carries `note_id` and `version` (full sha256 — this is the `base_version` `note_save --mode edit` requires, never truncate it), `title`, `path`, `tags`, `created_at`, `modified_at`, `snippet`, the writer attribution (`source`, `agent`, `app_name`, `updated_by`), and the index-derived fields `doc_id`, `word_count`, `char_count`, `total_lines`, `has_outline`, `keywords`, `indexed`.
+Each item carries `note_id` and `version` (full sha256 — this is the `base_version` `note_save` requires with `mode: "edit"`, never truncate it), `title`, `path`, `tags`, `created_at`, `modified_at`, `snippet`, the writer attribution (`source`, `agent`, `app_name`, `updated_by`), and the index-derived fields `doc_id`, `word_count`, `char_count`, `total_lines`, `has_outline`, `keywords`, `indexed`.
 
 Notes are enumerated from the filesystem, not the index, so **a note appears in `list` the moment it is written** — before indexing catches up. Such an item carries `indexed: false` and `doc_id: null`, with the other derived fields degraded together. That is normal and self-corrects; it means you can't `read` that one by `doc_id` yet, not that the note is broken.
 
@@ -737,7 +737,7 @@ When you list a local directory by explicit `path` (`scope="folder"`, or a local
 
 Create or rewrite one of the user's local Markdown notes. **Besides `pages` (which publishes to the web, see below), this is the only write tool on local / LAN connections.** On the cloud gateway, `library_link` also writes: it adds a cloud library connection to the account, or (with `action: "unlink"`) removes one the user named. All remaining tools in this reference are read-only.
 
-The write always lands on the user's Desktop, including when you reach it through the cloud gateway (`--remote`): the tunnel forwards to that machine, it does not write to the cloud. No tool deletes notes — deletion is user-only in the app UI.
+The write always lands on the user's Desktop, including when you reach it through the cloud gateway: the tunnel forwards to that machine, it does not write to the cloud. No tool deletes notes — deletion is user-only in the app UI.
 
 ### Parameters
 
