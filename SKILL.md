@@ -157,8 +157,8 @@ linkly note-save --mode edit --note-id <uuid> --base-version <version> --content
 
 **Sharing a file:**
 
-- **CLI:** for a new Page, `linkly pages save --file-path <file> --access private` (`public` only if agreed) does it all. If it reports an existing Page, show the user its link and who can open it, and ask before running it again without `--access`. On another error, do what it says; a failed upload may still have gone live, so check with `linkly pages get`.
-- **MCP:** `save` with an absolute `file_path` answers with an upload address valid for 30 minutes. Send the raw bytes as the answer says, only to `https://api.linkly.ai/v1/uploads/…`. Nothing is live until the answer says `Published:` or `Updated:`. The address may appear in the conversation.
+- **CLI:** for a new Page, `linkly pages save --file-path <file> --access private` (`public` only if agreed) does it all. From CLI 1.4.0 that includes the local images a Markdown or HTML file references from its own folder; an `Images:` line says which did not go and why. If it reports an existing Page, show the user its link and who can open it, and ask before running it again without `--access`. On another error, do what it says; a failed upload may still have gone live, so check with `linkly pages get`.
+- **MCP:** `save` with an absolute `file_path` answers with an upload address valid for 30 minutes. Send the raw bytes as the answer says, only to `https://api.linkly.ai/v1/uploads/…`. curl sends the file alone: local images it references do not show on the Page, and the answer says how to send them with the CLI. Nothing is live until the answer says `Published:` or `Updated:`. The address may appear in the conversation.
 - **No shell:** give the user the browser upload link from the answer, or send the text with `content` + `content_type`.
 
 **Afterwards give the user both links:** `url` to share; `open_url` to open it themselves.
