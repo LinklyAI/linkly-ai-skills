@@ -19,3 +19,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build the guide
         run: python3 scripts/build-guide.py --check
+      - name: The two SKILL.md copies are identical
+        run: cmp SKILL.md skills/linkly-ai/SKILL.md

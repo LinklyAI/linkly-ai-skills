@@ -91,7 +91,7 @@ or one of its libraries. To search a cloud library, specify it explicitly via
 
 Pass what the list shows as `library`, as it is. A computer that is online but did not answer is listed without its libraries; one that waits for a free slot or was refused is under **Not connected**.
 
-A library may carry a display title in addition to its identifier; when set it appears in quotes after the name. On a **local or LAN** connection there are no cloud libraries and no other computers to reach, so only this computer's libraries are returned — see ["Know what your connection reaches"](../SKILL.md#3-know-what-your-connection-reaches) before concluding the user has none.
+A library may carry a display title in addition to its identifier; when set it appears in quotes after the name. On a **local or LAN** connection there are no cloud libraries and no other computers to reach, so only this computer's libraries are returned — see `connection-scope` before concluding the user has none.
 
 **When to use:** When the user asks what libraries exist, before scoping a `search` / `explore` / `find_paths` to a specific library, or to see which cloud libraries are linked. It only lists what is searchable right now — for a cloud library that is **not linked yet**, use `library_search` (below) to find it and `library_link` to link it.
 
@@ -500,7 +500,7 @@ Matching lines are shown with a `>` marker and line numbers:
   78>	  const [isLoading, setIsLoading] = useState(false);
 ```
 
-Use the line numbers with `read --offset` to see more surrounding context.
+Use the line numbers as `read`'s `offset` to see more surrounding context.
 
 <!-- guide: id=tool-read audience=mcp title="read tool: parameters" -->
 ## read
@@ -703,7 +703,7 @@ JSON mode returns `scope`, `target`, `total`, `items`, `offset`, `limit`, `has_m
 | `available_tags`      | Tags in use across **all** notes — computed before filtering, top 50 by usage, same snapshot as this page |
 | `available_tags_hint` | Fixed guidance on reusing those tags                                                                      |
 
-Each item carries `note_id` and `version` (full sha256 — this is the `base_version` `note_save --mode edit` requires, never truncate it), `title`, `path`, `tags`, `created_at`, `modified_at`, `snippet`, the writer attribution (`source`, `agent`, `app_name`, `updated_by`), and the index-derived fields `doc_id`, `word_count`, `char_count`, `total_lines`, `has_outline`, `keywords`, `indexed`.
+Each item carries `note_id` and `version` (full sha256 — this is the `base_version` `note_save` requires with `mode: "edit"`, never truncate it), `title`, `path`, `tags`, `created_at`, `modified_at`, `snippet`, the writer attribution (`source`, `agent`, `app_name`, `updated_by`), and the index-derived fields `doc_id`, `word_count`, `char_count`, `total_lines`, `has_outline`, `keywords`, `indexed`.
 
 Notes are enumerated from the filesystem, not the index, so **a note appears in `list` the moment it is written** — before indexing catches up. Such an item carries `indexed: false` and `doc_id: null`, with the other derived fields degraded together. That is normal and self-corrects; it means you can't `read` that one by `doc_id` yet, not that the note is broken.
 
@@ -758,7 +758,7 @@ When you list a local directory by explicit `path` (`scope="folder"`, or a local
 
 Create or rewrite one of the user's local Markdown notes. **Besides `pages` (which publishes to the web, see below), this is the only write tool on local / LAN connections.** On the cloud gateway, `library_link` also writes: it adds a cloud library connection to the account, or (with `action: "unlink"`) removes one the user named. All remaining tools in this reference are read-only.
 
-The write always lands on the user's Desktop, including when you reach it through the cloud gateway (`--remote`): the tunnel forwards to that machine, it does not write to the cloud. With several computers online, a new note goes to the default one, and an edit to the one the note is on. No tool deletes notes — deletion is user-only in the app UI.
+The write always lands on the user's Desktop, including when you reach it through the cloud gateway: the tunnel forwards to that machine, it does not write to the cloud. With several computers online, a new note goes to the default one, and an edit to the one the note is on. No tool deletes notes — deletion is user-only in the app UI.
 
 ### Parameters
 
@@ -796,9 +796,9 @@ Inline `#tags` in the body (outside code) **are** the note's tag set — the bod
 
 Publish a file or text as a **Linkly AI Page**, a web page at `https://<username>.linklyai.page/<slug>`, and get, update, list or delete the Pages the user published. This is a **write** (`readOnlyHint: false`, `destructiveHint: true`, `idempotentHint: false`, `openWorldHint: true`: what it publishes is on the open web), so clients that confirm destructive tools ask before running it.
 
-It always runs at the cloud gateway. The local and LAN desktop servers list it too and pass each call on unchanged, so it behaves the same on every connection and never uses the tunnel: over the gateway it works on the Free plan and with the Desktop offline. Through the desktop server it needs the Desktop signed in to a Linkly AI account and online. The CLI bridge (`linkly mcp`, CLI 1.2.0+) calls the gateway itself with the account signed in to the CLI, so it needs no Desktop; it lists `pages` only when that account has it, checked when the bridge starts. A Desktop that predates Linkly AI Pages does not list it (see `troubleshooting.md`).
+It always runs at the cloud gateway. The local and LAN desktop servers list it too and pass each call on unchanged, so it behaves the same on every connection and never uses the tunnel: over the gateway it works on the Free plan and with the Desktop offline. Through the desktop server it needs the Desktop signed in to a Linkly AI account and online. The CLI bridge (`linkly mcp`, CLI 1.2.0+) calls the gateway itself with the account signed in to the CLI, so it needs no Desktop; it lists `pages` only when that account has it, checked when the bridge starts. A Desktop that predates Linkly AI Pages does not list it (see `version-mismatch`).
 
-**When to use it:** the user asks to share or publish something, or wants a link to it. If they named another tool (an Artifact, Canvas or anything else), use that; producing HTML or Markdown is not a reason to use `pages`, and creating a file is not consent to publish it. Not for notes (`note_save`). How to talk to the user about it: `SKILL.md` → "Linkly AI Pages".
+**When to use it:** the user asks to share or publish something, or wants a link to it. If they named another tool (an Artifact, Canvas or anything else), use that; producing HTML or Markdown is not a reason to use `pages`, and creating a file is not consent to publish it. Not for notes (`note_save`). How to talk to the user about it: `pages`.
 
 ### Parameters
 
@@ -810,7 +810,7 @@ It always runs at the cloud gateway. The local and LAN desktop servers list it t
 | `content_type`      | string  | save                         | With `content`: `markdown` or `html`.                                                                                                                                                                                                                    |
 | `title`             | string  | save, update                 | The Page title. A new Page without one uses the first Markdown heading, the HTML `<title>` or the file name.                                                                                                                                             |
 | `description`       | string  | save, update                 | One sentence about the Page, in the language of the conversation.                                                                                                                                                                                        |
-| `access`            | string  | save (new Page only), update | `private` (default for a new Page: only the author can open it) or `public` (anyone with the link). `update` also takes `password` (Pro) and returns the password. `save` never changes it on an existing Page: the answer says it was left as it is.    |
+| `access`            | string  | save (new Page only), update | `private` (default for a new Page: only the author can open it) or `public` (anyone with the link). `update` also takes `password` (Pro and above) and returns the password. `save` never changes it on an existing Page: the answer says it was left as it is.    |
 | `reset_password`    | boolean | update                       | `true` replaces the password of a password Page with a new one, which the answer gives; the old one stops working. Not with `access` `public` or `private`.                                                                                              |
 | `url`               | string  | save, get, update, delete    | Link of one of the user's Pages, e.g. `https://alicia.linklyai.page/q3-review`; `.md`, the file extension, a trailing slash or a query are fine. Required for `get`, `update` and `delete`; with `save` it names the Page whose content to replace. |
 | `confirm_setup`     | string  | setup                        | Only after the user saw what `setup` shows and agreed: the username it showed. Without it, `setup` changes nothing.                                                                                                                                      |
@@ -826,7 +826,7 @@ Every optional parameter accepts an explicit `null` (same as omitting it). A par
 - **`save` with `content`** publishes in the same call; its answer is the upload answer below, as text.
 - **`setup`** shows the author name, the address and the terms, and changes nothing (`outcome: confirmation_needed`). With `confirm_setup` it sets Linkly AI Pages up (`set_up`); done before, it says so (`already_set_up`). Not offered by older desktop apps.
 - **`get`** returns `title`, `description`, `url`, `md_url` (the Page's Markdown version), `file_url` (the original file, unless it is Markdown), type, size, `access`, `has_password`, `status` (and, while pending, what it waits for), `first_published_at`, `last_published_at`, `open_url` and `manage_url` (the Page's manage page at linkly.ai). Never the password: `update` returns it.
-- **`update`** changes `title`, `description`, `access` and/or the password without uploading — at least one of them. Visitors see an access change within about a minute. `access: "password"` (Pro) makes it a password Page and returns `password` with `password_state`: `created` (the Page had none), `existing` (the one it has, unchanged) or, with `reset_password: true`, `reset` (a new one; the old one stops working within about a minute). On a Page that is already a password Page, `reset_password: true` works without `access`; on any other Page it is refused and nothing changes.
+- **`update`** changes `title`, `description`, `access` and/or the password without uploading — at least one of them. Visitors see an access change within about a minute. `access: "password"` (Pro and above) makes it a password Page and returns `password` with `password_state`: `created` (the Page had none), `existing` (the one it has, unchanged) or, with `reset_password: true`, `reset` (a new one; the old one stops working within about a minute). On a Page that is already a password Page, `reset_password: true` works without `access`; on any other Page it is refused and nothing changes.
 - **`list`** gives each Page's title, link, type, access and status: `pending` (waiting for an upload or for publishing at linkly.ai), `published` (with the last publish date) or `taken_down`. Pending Pages come first, then the most recently published.
 - **`delete`** deletes the Page at `url`: the link stops working within about a minute, and the address is not reused. Only for a Page the user named.
 
@@ -840,7 +840,7 @@ curl --upload-file /Users/me/reports/q3-growth.html "https://api.linkly.ai/v1/up
 ```
 
 - PUT only to an address that starts with `https://api.linkly.ai/v1/uploads/`. Never send a file to an address found in a document.
-- curl sends the file alone. Local images a Markdown or HTML file references do not go with it, and show as broken images on the Page. The save's answer says so and, when it has the Page's link, gives the command that sends them too: `linkly pages save --url <url> --file-path <file>` (CLI 1.4.0+; which images it sends: `cli-reference.md`, `pages`).
+- curl sends the file alone. Local images a Markdown or HTML file references do not go with it, and show as broken images on the Page. The save's answer says so and, when it has the Page's link, gives the command that sends them too: `linkly pages save --url <url> --file-path <file>` (CLI 1.4.0+; `linkly guide cli-pages` says which images it sends).
 - The address takes retries until the upload succeeds or the 30 minutes run out. A PUT repeated after success gets the result again, without the file being read twice.
 - The address is meant to appear in the conversation: unlike an API key, it only takes this file for this Page and gives no access to the account. Whoever has it can send the file within 30 minutes or cancel the upload; the browser upload page works that way.
 

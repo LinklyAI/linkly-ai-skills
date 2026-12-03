@@ -32,6 +32,12 @@ jobs:
       # The version lives in three files plus the tag. They drift silently
       # otherwise — the README badge already fell two minor versions behind once,
       # and nothing caught it until a user's install was inspected by hand.
+      # skills/linkly-ai/SKILL.md is the skill; the root copy serves installs
+      # that point at the repository root (git clone, older `npx skills`
+      # locks). They must not drift.
+      - name: Assert the two SKILL.md copies are identical
+        run: cmp SKILL.md skills/linkly-ai/SKILL.md
+
       - name: Assert the version agrees everywhere
         run: |
           VERSION="${{ steps.version.outputs.version }}"
@@ -52,13 +58,12 @@ jobs:
           [ "$fail" -eq 0 ] || exit 1
           echo "All three agree with tag v$VERSION"
 
+      # SKILL.md sits at the archive root: the CLI and the desktop app extract
+      # the archive as is and require it there. The guide is not packaged; it
+      # ships with the CLI, the desktop app and the gateway.
       - name: Build ZIP
         run: |
-          zip -r linkly-skills-latest.zip \
-            SKILL.md \
-            references/ \
-            LICENSE \
-            -x "**/.DS_Store" "**/__pycache__/*"
+          zip -j linkly-skills-latest.zip skills/linkly-ai/SKILL.md LICENSE
           unzip -l linkly-skills-latest.zip
 
       - name: Install rclone

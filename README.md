@@ -1,6 +1,6 @@
 # Linkly AI Skills
 
-![Version](https://img.shields.io/badge/version-0.11.1-blue)
+![Version](https://img.shields.io/badge/version-1.0.0-blue)
 ![License](https://img.shields.io/badge/license-Apache--2.0-green)
 ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)
 
@@ -148,11 +148,11 @@ clawhub install linkly-ai
 
 ### Other AI Agents
 
-Any AI agent that supports the [Agent Skills](https://agentskills.io) open standard can use this skill. Copy the `SKILL.md` file and the `references/` directory to the appropriate skills location for your agent.
+Any AI agent that supports the [Agent Skills](https://agentskills.io) open standard can use this skill. Copy the `skills/linkly-ai/` directory to the appropriate skills location for your agent.
 
 ## Versioning
 
-The version appears in three places, and the release workflow refuses to publish unless all three match the git tag:
+The version appears in three places (the two `SKILL.md` copies are identical), and the release workflow refuses to publish unless all three match the git tag:
 
 | Where                                                  | Purpose                                                                                                            |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
@@ -162,36 +162,33 @@ The version appears in three places, and the release workflow refuses to publish
 
 `linkly skills status` reports the installed version against the latest published one; `linkly skills update` upgrades it.
 
-## Skill Contents
+## Repository Layout
+
+The skill itself is short: it tells the agent when to use Linkly AI, to read the guide first, and what to do when the tools are missing. How to use the tools is the guide, which ships with the tools (`linkly guide`, and the `guide` tool of the desktop MCP server and the cloud gateway), so it always matches the version the user runs.
 
 ```
-├── SKILL.md                           # Core skill instructions
-├── references/
-│   ├── cli-reference.md               # CLI commands and options
-│   ├── guide.md                       # How to use the Linkly AI app itself
-│   ├── mcp-tools-reference.md         # MCP tool schemas and responses
-│   ├── search-strategies.md           # Advanced query crafting patterns
-│   └── troubleshooting.md             # Diagnosing and resolving issues
+├── skills/linkly-ai/SKILL.md          # The skill
+├── SKILL.md                           # Identical copy for installs that read the repository root
+├── docs/                              # The guide's source
+│   ├── overview.{cli,desktop,gateway}.md
+│   ├── basics.md                      # Connections, workflow, best practices
+│   ├── search-strategies.md
+│   ├── mcp-tools-reference.md
+│   ├── cli-reference.md
+│   ├── troubleshooting.md
+│   └── app-guide.md                   # The desktop app itself
 └── scripts/
-    └── package.sh                     # Bump the version, tag and push a release
+    ├── build-guide.py                 # Build the guide JSON and its reference answers
+    ├── release-guide.sh               # Tag a guide release (guide-v*)
+    └── package.sh                     # Tag a skill release (v*)
 ```
-
-| File                                | Purpose                                                            |
-| ----------------------------------- | ------------------------------------------------------------------ |
-| `SKILL.md`                          | Main instructions: environment detection, workflow, best practices |
-| `references/cli-reference.md`       | CLI commands, options, JSON output format                          |
-| `references/mcp-tools-reference.md` | MCP tool parameters, response schemas, supported document types    |
-| `references/search-strategies.md`   | Advanced query crafting, multi-round search, library scoping       |
-| `references/troubleshooting.md`     | Connection issues, version mismatches, and diagnostic steps        |
-| `references/guide.md`               | Using the desktop app: setup, indexing, chat, connecting AI apps   |
 
 ## The guide
 
-The same text also ships as the `guide` tool of the Linkly AI CLI (`linkly guide`), the desktop MCP server and the cloud gateway, so agents can read the version that matches the tools they are calling.
-
-- `<!-- guide: id=… audience=… -->` lines above headings cut the files into sections. `audience` is any of `cli`, `desktop`, `gateway`, or `all` / `mcp` for short. `docs/overview.*.md` holds the introduction each audience sees first.
+- `<!-- guide: id=… audience=… -->` lines above headings cut `docs/` into sections. `audience` is any of `cli`, `desktop`, `gateway`, or `all` / `mcp` for short. `docs/overview.*.md` holds the introduction each audience sees first. Refer to other parts by section id, not by file name; the build refuses file names.
+- Text for some audiences only goes between `<!-- only: cli -->` (or `mcp`, `desktop`, …) and `<!-- only: end -->` lines: CLI commands for `cli`, tool calls for `mcp`. Not in `docs/app-guide.md`, which the desktop app's chat reads as it is.
 - `scripts/build-guide.py` builds one JSON file per audience into `dist/guide/`, plus `guide-cases.json`: the exact answers every implementation of the tool must give. CI runs it on every pull request.
-- The guide is released on its own `guide-v*` tags, so documentation updates never change the skill's version. Update the text when a feature merges; tag after the feature has shipped.
+- The guide is released on its own `guide-v*` tags (`scripts/release-guide.sh`), so documentation updates never change the skill's version. Update the text when a feature merges; tag after the feature has shipped. The CLI and the desktop app pick a release up with their `scripts/sync-guide.sh`; the cloud gateway serves it within minutes.
 - `scripts/package.sh` releases both: it compares the guide with the last guide release and the skill's files with the last skill release, recommends what to release (guide, skill or both) and lets you choose.
 
 ## Compatibility
