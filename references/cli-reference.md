@@ -347,7 +347,7 @@ A `save` with `--file-path` also sends the file to the upload address its answer
 | `--content-type <type>`           | save with `--content`: `markdown` or `html`                                                                                 |
 | `--title <title>`                 | save, update: the Page title; with `--content`, a new Page's link is made from it                                                                                                |
 | `--description <text>`            | save, update: one sentence about the Page                                                                                   |
-| `--access <access>`               | `private` (the default for a new Page) or `public`; update also takes `password` (Pro) and prints the password. save sets it only on a new Page, never with `--url` |
+| `--access <access>`               | `private` (the default for a new Page) or `public`; update also takes `password` (Pro and above) and prints the password. save sets it only on a new Page, never with `--url` |
 | `--reset-password`                | update: replace the password of a password Page and print the new one; the old one stops working. Needs CLI 1.2.0+ |
 | `--url <url>`                     | Link of one of the user's Pages. Required for get, update and delete; with save it names the Page to replace                |
 | `--confirm <username>`            | setup: set up Linkly AI Pages, only after the user saw the details and agreed. Needs CLI 1.2.0+                 |
