@@ -150,15 +150,15 @@ linkly note-save --mode edit --note-id <uuid> --base-version <version> --content
 
 **Sharing a file:**
 
-- **CLI:** for a new Page, `linkly pages save --file-path <file> --access private` (`public` only if agreed) does it all. If it reports an existing Page, show the user its link and who can open it, and ask before running it again without `--access`. On another error, do what it says; a failed upload may still have gone live, so check with `linkly pages get`.
-- **MCP:** `save` with an absolute `file_path` answers with an upload address valid for 30 minutes. Send the raw bytes as the answer says, only to `https://api.linkly.ai/v1/uploads/…`. Nothing is live until the answer says `Published:` or `Updated:`. The address may appear in the conversation.
+- **CLI:** for a new Page, `linkly pages save --file-path <file> --access private` (`public` only if agreed) does it all. From CLI 1.4.0 that includes the local images a Markdown or HTML file references from its own folder; an `Images:` line says which did not go and why. If it reports an existing Page, show the user its link and who can open it, and ask before running it again without `--access`. On another error, do what it says; a failed upload may still have gone live, so check with `linkly pages get`.
+- **MCP:** `save` with an absolute `file_path` answers with an upload address valid for 30 minutes. Send the raw bytes as the answer says, only to `https://api.linkly.ai/v1/uploads/…`. curl sends the file alone: local images it references do not show on the Page, and the answer says how to send them with the CLI. Nothing is live until the answer says `Published:` or `Updated:`. The address may appear in the conversation.
 - **No shell:** give the user the browser upload link from the answer, or send the text with `content` + `content_type`.
 
 **Afterwards give the user both links:** `url` to share; `open_url` to open it themselves.
 
 **Updating:** `save` with `url` replaces the content (the same local path finds its Page by itself, outside temporary folders, through the Desktop on this computer or the CLI) and never changes who can open it. `update` changes title, description and access. **If a save would replace a Page the user did not agree to replace, stop:** the Page may be public. With the CLI, `--access` on a new Page makes it send nothing when the file already has one; on MCP, read which Page the `save` answer names before you upload. Show the user its link and who can open it, and ask.
 
-**Password (Pro):** `update` with `access: "password"` returns the password, making one if there is none; never ask the user for one. To look it up, call `get` first; only if it shows `access: "password"`, call `update` with `access: "password"` again: on any other Page that changes who can open it. `reset_password: true` only when the user asks for a new one. Give the password to nobody else. Say the Page is password-protected only after an answer confirms it.
+**Password (Pro and above):** `update` with `access: "password"` returns the password, making one if there is none; never ask the user for one. To look it up, call `get` first; only if it shows `access: "password"`, call `update` with `access: "password"` again: on any other Page that changes who can open it. `reset_password: true` only when the user asks for a new one. Give the password to nobody else. Say the Page is password-protected only after an answer confirms it.
 
 **Delete** only a Page the user named. On `page_limit_reached`, let the user choose which to delete, or upgrade.
 

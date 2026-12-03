@@ -218,7 +218,7 @@ To let an agent search a cloud library — including your own — open its web p
 - **In the app:** **Library** → right-click a file → **Share to Linkly AI Pages**; also in the preview toolbar and a creation's **⋯** menu. The app uploads the file and opens its page on linkly.ai; there you set the link, title and who can see it, and click **Publish**. Nobody can open it before that. In the app's own chat, save with `pages` and give the user the link to publish it there.
 - **From another agent or the CLI:** `pages` / `linkly pages` publishes directly; see `pages`.
 - **First use:** set up once at `https://linkly.ai/dashboard/pages/setup`, through an agent or with `linkly pages setup`. The address is `<username>.linklyai.page`.
-- **Who can open it:** private (default, only you), public (anyone; search engines may index it) or password (Pro).
+- **Who can open it:** private (default, only you), public (anyone; search engines may index it) or password (Pro and above).
 - **Manage:** `https://linkly.ai/dashboard/pages` — title, description, access, password, delete. A published Page keeps its link.
 - **"Linkly AI Pages isn't available yet."** or no such menu: update the app and sign in; if it stays, it isn't available for this account. Limits: https://linkly.ai/pricing.
 
@@ -242,7 +242,7 @@ The real address and port are in **Agent usage → View MCP connection settings*
 
 **LAN access:** **Agent usage → Management → Allow LAN access** (requires **Allow local access**). **View MCP connection settings → LAN** shows the address and **Token**; the other device sends `Authorization: Bearer <token>`. The user should copy the token into the other app themselves — never paste it into a chat. Plain HTTP: trusted networks only. **Regenerate token** invalidates the old one at once.
 
-**Remote access (Pro):** sign in, then **Agent usage → Management → Allow remote access (internet)** (needs **Allow local access**) and wait for **Connected**. In the cloud app add `https://mcp.linkly.ai/mcp` and approve the OAuth sign-in. The desktop app must stay running. Status meanings: **Connecting**, **Connected**, **Not signed in**, **Pro required**, **Connection failed** (hover for the reason). Behind a proxy: **Settings → Network → Route the MCP tunnel through the proxy**. Revoke authorized apps on the web: dashboard → **Security** → **Authorized apps**.
+**Remote access (Pro and above):** sign in, then **Agent usage → Management → Allow remote access (internet)** (needs **Allow local access**) and wait for **Connected**. In the cloud app add `https://mcp.linkly.ai/mcp` and approve the OAuth sign-in. The desktop app must stay running. Status meanings: **Connecting**, **Connected**, **Not signed in**, **Pro required**, **Connection failed** (hover for the reason). Behind a proxy: **Settings → Network → Route the MCP tunnel through the proxy**. Revoke authorized apps on the web: dashboard → **Security** → **Authorized apps**.
 
 **Turning access off:** **Allow local access** off stops every agent from reaching this Desktop, including over LAN and remote access (those switches are disabled with it). Linked cloud libraries and Linkly AI Pages still work through the cloud gateway. **Stop** on the status card stops the MCP server.
 
