@@ -89,7 +89,7 @@ or one of its libraries. To search a cloud library, specify it explicitly via
 `library="cloud://owner/slug"`.
 ```
 
-Pass what the list shows as `library`, as it is. A computer that is online but did not answer is listed without its libraries; one that was disconnected in the last 24 hours, because the account reached its limit of computers, is under **Not connected**.
+Pass what the list shows as `library`, as it is. A computer that is online but did not answer is listed without its libraries; under **Not connected** are those that are offline, and those the user disconnected in the last 24 hours.
 
 A library may carry a display title in addition to its identifier; when set it appears in quotes after the name. On a **local or LAN** connection there are no cloud libraries and no other computers to reach, so only this computer's libraries are returned — see `connection-scope` before concluding the user has none.
 
