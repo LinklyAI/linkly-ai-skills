@@ -91,6 +91,8 @@ or one of its libraries. To search a cloud library, specify it explicitly via
 
 Pass what the list shows as `library`, as it is. A computer that is online but did not answer is listed without its libraries; under **Not connected** are those that are offline, and those the user disconnected in the last 24 hours.
 
+**Synced web clips.** When the user syncs their web clips between computers, the account has a built-in cloud library `cloud://<username>/clips`, listed first and tagged `[yours, built-in]`. It holds the clips' text, so you can search and read them while no computer is reachable; it does not hold their annotations, images or the user's other files, and it can lag a computer's Clips folder (clips over the plan's limit, or not indexed yet, are missing). It needs no link. When the user's computers are out of reach, the error names this library when the account has one: retry with that `library`.
+
 A library may carry a display title in addition to its identifier; when set it appears in quotes after the name. On a **local or LAN** connection there are no cloud libraries and no other computers to reach, so only this computer's libraries are returned — see `connection-scope` before concluding the user has none.
 
 **When to use:** When the user asks what libraries exist, before scoping a `search` / `explore` / `find_paths` to a specific library, or to see which cloud libraries are linked. It only lists what is searchable right now — for a cloud library that is **not linked yet**, use `library_search` (below) to find it and `library_link` to link it.

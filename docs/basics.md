@@ -235,6 +235,7 @@ Libraries scope a search: **local** (`local://<id>` or a plain name; through the
 
 - Pass `library` only when the user names one or is already working in one.
 - A cloud library that isn't linked (cloud gateway only): `library_search` finds it, `library_link` links it. `library_search` finds libraries; `search` finds documents.
+- The user's synced web clips are the built-in `cloud://<username>/clips` (cloud gateway only, no link needed): search it for clips when no computer is reachable.
 - **`slot_exhausted`:** report the numbers. Unlink (`action: "unlink"`) only a library the user has named; otherwise show the linked ones and ask. Never choose one yourself.
 
 Errors and who may link: {{tool-library-link|gateway-errors|connection-scope}}.
