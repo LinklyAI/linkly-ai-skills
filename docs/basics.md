@@ -29,7 +29,12 @@ Run both checks independently (skip a check if its prerequisite isn't there):
 **The connection decides which content is visible, and no tool call can cross that boundary.** This is the most common reason "the document is there but Linkly can't find it".
 
 - **Local** (`linkly` default, or the `linkly-ai` MCP server) / **LAN** (`--lan`): The user's **local** content only. `cloud://` references are rejected.
-- **Cloud gateway** (`--remote`, `linkly mcp --remote`, or the `linkly-ai-cloud` MCP server): Local content through the desktop tunnel (Pro, Desktop online) **and** linked **cloud** libraries (every plan, Desktop may be offline). Also the only place for `library_search` / `library_link`.
+- **Cloud gateway** (`--remote`, `linkly mcp --remote`, or the `linkly-ai-cloud` MCP server): Local content through the desktop tunnel (Pro or the free trial, Desktop online) **and** linked **cloud** libraries (every plan, Desktop may be offline). Also the only place for `library_search` / `library_link`.
+<!-- only: cli -->
+- **Several computers online** (`--remote`): each call looks on one computer, the one that `--library` or an id names, else the default one. `linkly list-libraries --remote` shows which ones are online and what to pass: `local://<device>/all` is everything on one. If the user did not name a computer and the default one does not have it, search the other online computers before you say it was not found, and tell the user which computer it is on. A new note goes to the default one.
+<!-- only: gateway -->
+- **Several computers online**: each call looks on one computer, the one that `library` or an id names, else the default one. `list_libraries` shows which ones are online and what to pass: `local://<device>/all` is everything on one. If the user did not name a computer and the default one does not have it, search the other online computers before you say it was not found, and tell the user which computer it is on. A new note goes to the default one.
+<!-- only: end -->
 
 - If the user asks for cloud content on a local or LAN connection, tell them to switch connection; don't retry.
 - **Notes** exist only on the Desktop, whatever the connection. If it is unreachable there is nothing to fall back on: say so, and don't report the notes as lost.
@@ -115,10 +120,10 @@ search({ query: "doubt disagree unsourced", scope: "annotations" })
 - Start with a small limit (5–10). After two misses, translate the key terms, then try synonyms or a broader term, before saying it isn't there.
 <!-- only: cli -->
 - `--type` for a format the user named; `--path-glob` is a substring match on the path; `--library` only when the user names one.
-- `--scope notes` searches the user's notes (and ignores `--path-glob` and a local `--library`); `--scope annotations` searches only what the user wrote on their clips.
+- `--scope notes` searches the user's notes (and ignores `--path-glob` and a local `--library`, except for the computer it names); `--scope annotations` searches only what the user wrote on their clips.
 <!-- only: mcp -->
 - `doc_types` for a format the user named; `path_glob` is a substring match on the path; `library` only when the user names one.
-- `scope: "notes"` searches the user's notes (and ignores `path_glob` and a local `library`); `scope: "annotations"` searches only what the user wrote on their clips.
+- `scope: "notes"` searches the user's notes (and ignores `path_glob` and a local `library`, except for the computer it names); `scope: "annotations"` searches only what the user wrote on their clips.
 <!-- only: end -->
 - A cloud library with a path, type or time filter is searched by keywords only: use real keywords there.
 - `doc_id` is opaque: pass it on verbatim, never invent or reshape it.
@@ -128,7 +133,7 @@ More: `query-crafting`, `search-filters`, `search-patterns`.
 
 ### Step 2: Outline or grep
 
-- **`outline`** on a long document (300+ lines) with `has_outline: true`, when you don't know the wording. One call takes local IDs or cloud IDs, not both.
+- **`outline`** on a long document (300+ lines) with `has_outline: true`, when you don't know the wording. One call takes local IDs of one computer or cloud IDs, not both.
 - **`grep`** when you know the exact text, in the document's language.
 
 <!-- only: cli -->
@@ -180,12 +185,12 @@ Everything else: {{cli-read|tool-read}}.
 <!-- only: cli -->
 ```bash
 linkly note-save --mode create --content "..."
-linkly note-save --mode edit --note-id <uuid> --base-version <version> --content "..."
+linkly note-save --mode edit --note-id <id> --base-version <version> --content "..."
 ```
 <!-- only: mcp -->
 ```text
 note_save({ mode: "create", content: "..." })
-note_save({ mode: "edit", note_id: "<uuid>", base_version: "<version>", content: "..." })
+note_save({ mode: "edit", note_id: "<id>", base_version: "<version>", content: "..." })
 ```
 <!-- only: end -->
 
@@ -224,9 +229,9 @@ Answers, errors, limits and flags: {{cli-pages|tool-pages}}.
 <!-- guide: id=libraries audience=all -->
 ## Libraries
 
-Libraries scope a search: **local** (`local://<id>` or a plain name) and **cloud** (`cloud://<owner>/<slug>`). `list_libraries` shows what is searchable now.
+Libraries scope a search: **local** (`local://<id>` or a plain name; through the cloud gateway `local://<device>/<id>`) and **cloud** (`cloud://<owner>/<slug>`). `list_libraries` shows what is searchable now.
 
-**Omitting `library` searches all local content, never cloud libraries.** Each cloud library must be named, one call each. So an empty result means either that it isn't in the local index, or that it is in a cloud library you didn't search; don't report the first without ruling out the second.
+**Omitting `library` searches all local content, never cloud libraries.** With several computers online that is the default computer's. Each cloud library and each other computer must be named, one call each. So an empty result means either that it isn't in the index you searched, or that it is in a cloud library or on a computer you didn't search; don't report the first without ruling out the second.
 
 - Pass `library` only when the user names one or is already working in one.
 - A cloud library that isn't linked (cloud gateway only): `library_search` finds it, `library_link` links it. `library_search` finds libraries; `search` finds documents.

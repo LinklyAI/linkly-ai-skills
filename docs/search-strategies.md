@@ -515,7 +515,7 @@ search({ query: "release notes", modified_after: "2024-01-01", modified_before: 
 
 ### Scoped search with libraries
 
-Libraries scope a search to one knowledge domain. **Local** libraries (folder collections on the Desktop) are addressed by name or `local://<id>`; **cloud** libraries (linked via Linkly Web) are addressed `cloud://<owner>/<slug>` and are available in MCP mode (or via the CLI's `--remote`). Use the `library` parameter to restrict search scope:
+Libraries scope a search to one knowledge domain. **Local** libraries (folder collections on the Desktop) are addressed by name or `local://<id>`, through the cloud gateway by `local://<device>/<id>`; **cloud** libraries (linked via Linkly Web) are addressed `cloud://<owner>/<slug>` and are available in MCP mode (or via the CLI's `--remote`). Use the `library` parameter to restrict search scope:
 
 <!-- only: cli -->
 ```bash
@@ -539,7 +539,7 @@ search({ query: "transformer architecture", library: "my-research", limit: 10 })
 - General searches like "find my PDF about X" → omit the library
 - You're unsure which library → omit it and search the user's local content, or ask
 
-Libraries are optional — **omit the library by default**. But be precise about what that means: omitting it searches all of the user's **local** indexed content, not "everything". Cloud libraries are a separate tier that is never included implicitly; each one must be named explicitly, one search per library. A query that comes back empty therefore has two possible meanings — the content genuinely isn't indexed, or it lives in a cloud library you never searched. Don't report the first when you haven't ruled out the second.
+Libraries are optional — **omit the library by default**. But be precise about what that means: omitting it searches all of the user's **local** indexed content (with several computers online, the default computer's), not "everything". Cloud libraries and the other computers are never included implicitly; each one must be named explicitly, one search per library or computer. A query that comes back empty therefore has two possible meanings — the content genuinely isn't indexed, or it lives in a cloud library or on a computer you never searched. Don't report the first when you haven't ruled out the second.
 
 ### Filtering by file path
 
