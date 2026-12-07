@@ -227,14 +227,14 @@ To let an agent search a cloud library — including your own — open its web p
 
 **Pick the path by where the AI app runs and what it should reach:**
 
-| Situation                                             | How                                                                          | Cost |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------- | ---- |
-| App on this computer, supports HTTP MCP               | `http://127.0.0.1:60606/mcp`, server name `linkly-ai`, no auth               | Free |
-| App on this computer, stdio only                      | command `linkly`, args `mcp` (needs the CLI)                                 | Free |
-| Coding agent with a terminal                          | Linkly CLI + Skills (installed from the app, below)                          | Free |
-| Another device on the same network (NAS, second PC)   | LAN access (below)                                                           | Free |
-| Cloud app (ChatGPT, Claude.ai), only chosen documents | Cloud library via `https://mcp.linkly.ai/mcp`, server name `linkly-ai-cloud` | Free |
-| Cloud app, everything on this computer                | Remote access via `https://mcp.linkly.ai/mcp`                                | Pro  |
+| Situation                                             | How                                                                          | Cost              |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------- |
+| App on this computer, supports HTTP MCP               | `http://127.0.0.1:60606/mcp`, server name `linkly-ai`, no auth               | Free              |
+| App on this computer, stdio only                      | command `linkly`, args `mcp` (needs the CLI)                                 | Free              |
+| Coding agent with a terminal                          | Linkly CLI + Skills (installed from the app, below)                          | Free              |
+| Another device on the same network (NAS, second PC)   | LAN access (below)                                                           | Free              |
+| Cloud app (ChatGPT, Claude.ai), only chosen documents | Cloud library via `https://mcp.linkly.ai/mcp`, server name `linkly-ai-cloud` | Free              |
+| Cloud app, everything on this computer                | Remote access via `https://mcp.linkly.ai/mcp`                                | Pro (7-day trial) |
 
 The real address and port are in **Agent usage → View MCP connection settings** (60606 is the default; another port is used if it's taken).
 
@@ -242,7 +242,9 @@ The real address and port are in **Agent usage → View MCP connection settings*
 
 **LAN access:** **Agent usage → Management → Allow LAN access** (requires **Allow local access**). **View MCP connection settings → LAN** shows the address and **Token**; the other device sends `Authorization: Bearer <token>`. The user should copy the token into the other app themselves — never paste it into a chat. Plain HTTP: trusted networks only. **Regenerate token** invalidates the old one at once.
 
-**Remote access (Pro and above):** sign in, then **Agent usage → Management → Allow remote access (internet)** (needs **Allow local access**) and wait for **Connected**. In the cloud app add `https://mcp.linkly.ai/mcp` and approve the OAuth sign-in. The desktop app must stay running. Status meanings: **Connecting**, **Connected**, **Not signed in**, **Pro required**, **Connection failed** (hover for the reason). Behind a proxy: **Settings → Network → Route the MCP tunnel through the proxy**. Revoke authorized apps on the web: dashboard → **Security** → **Authorized apps**.
+**Remote access (Pro and above; the first use includes a 7-day free trial on one computer):** sign in, then **Agent usage → Management → Allow remote access (internet)** (needs **Allow local access**) and wait for **Connected**. In the cloud app add `https://mcp.linkly.ai/mcp` and approve the OAuth sign-in. The desktop app must stay running. Status meanings: **Connecting**, **Connected**, **Not signed in**, **Pro required**, **Limit reached** and **Disconnected** (several computers, see below), **Connection failed** (hover for the reason). Behind a proxy: **Settings → Network → Route the MCP tunnel through the proxy**. Revoke authorized apps on the web: dashboard → **Security** → **Authorized apps**.
+
+**Several computers:** sign in to the same account on each (Linkly AI 1.2.0 or later) and turn on **Allow remote access (internet)**. Pro allows 3 computers, Max 6. A computer counts until its switch is turned off there or it is disconnected; one that is asleep, shut down or offline still counts, and connects by itself when it is back. At the limit, turning the switch on at one more computer asks which of the others to disconnect: the one idle the longest is already picked, and nothing happens until the user confirms. The computer that was disconnected shows **Disconnected**, and its switch stays off until the user turns it on again there. One that finds no room as the app starts shows **Limit reached** and does not ask; turn the switch on again to choose. Older versions never ask and show **Not signed in** (during the trial **Pro required**): update the app, or disconnect a computer on the web dashboard and turn the switch on again. **Settings → Remote MCP access** and the dashboard's home page list the computers, online or not; disconnect one or set the default one there. An AI app looks on one computer per call: the one the user names, else the default one, else the one used last. For a lost computer, disconnect it, then delete its API key at dashboard → **Security**.
 
 **Turning access off:** **Allow local access** off stops every agent from reaching this Desktop, including over LAN and remote access (those switches are disabled with it). Linked cloud libraries and Linkly AI Pages still work through the cloud gateway. **Stop** on the status card stops the MCP server.
 
@@ -259,9 +261,9 @@ The real address and port are in **Agent usage → View MCP connection settings*
 - **Or with an API key:** **Settings → Account → Sign in with an API key**; the user creates the key at dashboard → **Security** and pastes it there. Never ask for the key in the chat.
 - **Sign-in stopped working:** **Sign In Again**.
 - **Sign out:** **Settings → Account → Sign Out** — clears local credentials only; indexes, chats and cloud content are kept.
-- **Free** covers all local features, MCP / CLI / Skills, the clipper, Creations, privacy protection, basic official models, private cloud libraries and Linkly AI Pages. **Pro** adds frontier official models, higher quotas, remote access, public / showcase cloud libraries, cloud embedding, OCR and transcription, Enhanced ranking and password Pages. Limits and prices: https://linkly.ai/pricing.
+- **Free** covers all local features, MCP / CLI / Skills, the clipper, Creations, privacy protection, basic official models, private cloud libraries and Linkly AI Pages. An account that uses remote access for the first time can try it on one computer for 7 days; then the switch turns off by itself. **Pro** adds frontier official models, higher quotas, remote access, public / showcase cloud libraries, cloud embedding, OCR and transcription, Enhanced ranking and password Pages. Limits and prices: https://linkly.ai/pricing.
 - **Subscribe** on the pricing page; **cancel** via dashboard avatar menu → **My subscription**.
-- Multiple computers: sign in on each; quota is per account. Custom model providers are set up per computer.
+- Multiple computers: sign in on each, with no limit; quota is per account. Remote access works on up to 3 of them, with Max on 6 (section 12). Custom model providers are set up per computer.
 
 <!-- guide: id=app-data-privacy audience=all title="Data, privacy and maintenance" -->
 ## 14. Data, privacy and maintenance
