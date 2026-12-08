@@ -175,6 +175,7 @@ The skill itself is short: it tells the agent when to use Linkly AI, to read the
 │   ├── search-strategies.md
 │   ├── mcp-tools-reference.md
 │   ├── cli-reference.md
+│   ├── pages-home.md                  # Writing a Linkly AI Pages homepage, with a starter template
 │   ├── troubleshooting.md
 │   └── app-guide.md                   # The desktop app itself
 └── scripts/

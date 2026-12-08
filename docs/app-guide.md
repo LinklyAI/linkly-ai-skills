@@ -217,7 +217,7 @@ To let an agent search a cloud library — including your own — open its web p
 
 - **In the app:** **Library** → right-click a file → **Share to Linkly AI Pages**; also in the preview toolbar and a creation's **⋯** menu. The app uploads the file and opens its page on linkly.ai; there you set the link, title and who can see it, and click **Publish**. Nobody can open it before that. In the app's own chat, save with `pages` and give the user the link to publish it there.
 - **From another agent or the CLI:** `pages` / `linkly pages` publishes directly; see `pages`.
-- **First use:** set up once at `https://linkly.ai/dashboard/pages/setup`, through an agent or with `linkly pages setup`. The address is `<username>.linklyai.page`.
+- **First use:** set up once at `https://linkly.ai/dashboard/pages/setup`, through an agent or with `linkly pages setup`. The address is `<username>.linklyai.page`, or another one chosen on that page; it cannot be changed later.
 - **Who can open it:** private (default, only you), public (anyone; search engines may index it) or password (Pro and above).
 - **Manage:** `https://linkly.ai/dashboard/pages` — title, description, access, password, delete. A published Page keeps its link.
 - **"Linkly AI Pages isn't available yet."** or no such menu: update the app and sign in; if it stays, it isn't available for this account. Limits: https://linkly.ai/pricing.

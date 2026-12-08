@@ -58,6 +58,7 @@ SOURCES = (
     ("docs/search-strategies.md", "Search strategies"),
     ("docs/mcp-tools-reference.md", "Reference"),
     ("docs/cli-reference.md", "CLI commands"),
+    ("docs/pages-home.md", "Pages homepage"),
     ("docs/troubleshooting.md", "Troubleshooting"),
     ("docs/app-guide.md", "Desktop app"),
 )
