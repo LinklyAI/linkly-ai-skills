@@ -12,7 +12,7 @@ The official [Agent Skill](https://agentskills.io) for [Linkly AI](https://linkl
 
 **It is for you if** you keep papers, reports, notes or recordings in ordinary folders and want your agent to use them without uploading or pasting files.
 
-**Supported files:** PDF, DOCX, DOC, PPTX, XLSX, CSV, EPUB, RTF, TXT, Markdown, HTML, images (OCR), audio and video (speech transcription).
+**Supported files:** PDF, DOCX, DOC, PPTX, XLSX, CSV, EPUB, RTF, TXT, Markdown, HTML, email (EML, and MBOX mailboxes imported one Markdown file per message), images (OCR), audio and video (speech transcription).
 
 **How it differs from giving an agent your folders directly:**
 
