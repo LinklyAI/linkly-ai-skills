@@ -26,7 +26,7 @@ Call `pages` with `action: "save"`, `url` set to the homepage's address and `fil
 
 Also:
 
-- The public API answers on the same host, at the relative address `/_api/v1/` (the `api` field of `linkly-data`).
+- The public API answers on the same host, at the relative address `/_api/v1/` (the `api` field of `linkly-data`). Draw only the answer to the newest request: when a visitor changes the filter quickly, an older answer can arrive last.
 - Link to a Page or a library with the `url` the data gives.
 - A small Linkly AI button sits in the bottom-right corner of the window: keep that corner free.
 - Search engines and AI read a text version of the homepage, made from the site's data and the page's own text, so the list of Pages doesn't have to be in the HTML.
@@ -238,13 +238,19 @@ h2{margin:36px 0 12px;font-size:13px;letter-spacing:.06em;text-transform:upperca
     pager.appendChild(next);
   }
 
+  // Only the answer to the newest request is drawn: after a quick change of filter, an older one may land last.
+  var latest = 0;
   function load() {
+    var mine = ++latest;
     var request = state.query
       ? get("search?q=" + encodeURIComponent(state.query)).then(function (found) {
           return { items: found.pages.map(function (page) { return Object.assign({ kind: "page" }, page); }), total: found.total };
         })
       : get("items?type=" + state.type + "&page=" + state.page + "&per_page=" + PER_PAGE);
-    return request.then(draw, function (error) { note("Could not load the list: " + error.message); });
+    return request.then(
+      function (list) { if (mine === latest) draw(list); },
+      function (error) { if (mine === latest) note("Could not load the list: " + error.message); }
+    );
   }
 
   function go(page) {
