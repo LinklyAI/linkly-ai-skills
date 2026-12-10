@@ -100,7 +100,8 @@ h2{margin:36px 0 12px;font-size:13px;letter-spacing:.06em;text-transform:upperca
 .card h3{margin:2px 0 4px;font-size:16px;line-height:1.35}
 .card p{margin:0 0 6px;font-size:14px;color:var(--muted)}
 .pinned{flex-direction:row}
-.pinned .thumb{width:42%;aspect-ratio:auto}
+.pinned .thumb{width:42%;align-self:flex-start}
+.thumb.top{object-position:top}
 .pager{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:24px;color:var(--muted)}
 .pager button:disabled{opacity:.4;cursor:default}
 .note{padding:48px 0;text-align:center;color:var(--muted)}
@@ -187,7 +188,7 @@ h2{margin:36px 0 12px;font-size:13px;letter-spacing:.06em;text-transform:upperca
   function card(item, pinned) {
     var link = el("a", { class: pinned ? "card pinned" : "card", href: item.url });
     var thumb = item.kind === "page" ? https(item.thumb_url) : null;
-    if (thumb) link.appendChild(el("img", { class: "thumb", src: thumb, alt: "", loading: "lazy" }));
+    if (thumb) link.appendChild(el("img", { class: item.type === "image" ? "thumb" : "thumb top", src: thumb, alt: "", loading: "lazy" }));
     var text = el("div", { class: "text" });
     text.appendChild(el("div", { class: "kind" }, item.kind === "page" ? KIND[item.type] : "Library · " + count(item.documents, "document", "documents")));
     text.appendChild(el("h3", null, item.title));
