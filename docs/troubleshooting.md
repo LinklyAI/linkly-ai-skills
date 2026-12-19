@@ -266,7 +266,6 @@ The CLI evolves alongside the desktop app. An outdated CLI may be missing comman
 - `error: unexpected argument '--exit-code'` → CLI below v0.6.0; without it an empty result is indistinguishable from a failure by exit code alone
 - `linkly read` or `linkly grep` rejects a second document ID, or `-` is treated as a literal ID → CLI below v0.6.0, missing batch and stdin input
 - `error: unexpected argument '--path'` / `--type` / `--modified-after` **on `linkly list`**, or `--library` rejected there → CLI below v0.6.1, which is where `list` grew the `folder` and `library` scopes
-- `error: unrecognized subcommand 'pages'` → CLI below v1.0.7, which is where `linkly pages` arrived
 - `linkly doctor` not recognized → CLI needs updating
 - Commands fail silently or return unexpected errors after a desktop app update
 
@@ -277,6 +276,10 @@ linkly self-update
 ```
 
 After updating, verify with `linkly --version` and retry.
+
+### `linkly pages` points to the Linkly Pages CLI
+
+Linkly AI Pages has a CLI of its own. When `linkly pages` prints a notice that points to the Linkly Pages CLI, or fails with `error: unrecognized subcommand 'pages'`, use `pages` instead (`cli-pages`); updating `linkly` does not help. If `pages --version` fails, install it with `npm install -g linkly-pages-cli` (Node.js 20 or later), or run it as `npx linkly-pages-cli <command>`; then sign in once as `cli-pages` says.
 
 ### Desktop app version outdated
 
@@ -292,12 +295,12 @@ The desktop app may be on an older release whose MCP server doesn't expose the n
 - `Error: ... unknown tool '<name>'` (or "tool not found" / "method not found") — that tool doesn't exist in the desktop's MCP surface yet
 - `Error: ... unknown field '<param>'` — the tool exists but not that parameter
 - A call **looks** like it succeeded but a filter had no effect — the same documents come back as a query without it. Very old desktops silently drop parameters they don't recognise instead of erroring
-- The `[meta] now=` footer / `_meta.now` field is missing from a successful document tool answer, such as `search` (`linkly pages save --file-path` and `linkly pages setup` may print none; that is not a symptom)
+- The `[meta] now=` footer / `_meta.now` field is missing from a successful document tool answer, such as `search`
 
 Known thresholds worth naming to the user:
 
 - **Desktop 0.11.0** — `list` with `scope="folder"` / `scope="library"`, and additive `note_save` tags. Below it, CLI v0.6.1 refuses outright on a local or LAN connection rather than sending a call that would misbehave; over the cloud gateway you get `UPDATE_REQUIRED` for the local scopes while cloud libraries keep working.
-- **Linkly AI Pages** — a Desktop that predates it has no `pages` tool: the local server doesn't list it, and `linkly pages` in CLI 1.1.1 and older answers `This connection has no pages tool`. Update the desktop app; if it is already up to date, Linkly AI Pages is not available for this account. CLI 1.2.0+ does not depend on the Desktop for `pages`: it answers `Sign in with linkly auth login …` when it has no key, and `Linkly AI Pages is not available for this account` when the account does not have it. Over the cloud gateway (`--remote`, or the `linkly-ai-cloud` connector) `pages` does not depend on the Desktop.
+- **Linkly AI Pages** — a Desktop that predates it has no `pages` tool: the local server doesn't list it. Update the desktop app; if it is already up to date, Linkly AI Pages is not available for this account. Over the cloud gateway (the `linkly-ai-cloud` connector) `pages` does not depend on the Desktop, and neither does the Linkly Pages CLI.
 
 <!-- only: cli -->
 **Diagnose with `linkly status`** — it prints the desktop's version alongside the CLI's, and recent CLI builds show a ⚠ banner under the `App` line naming the features the desktop is too old for.

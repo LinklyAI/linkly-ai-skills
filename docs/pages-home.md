@@ -6,17 +6,23 @@ Every account with Linkly AI Pages has a homepage at `https://<address>.linklyai
 **The homepage is public:** anyone can open it and search engines may index it, and a save goes live for everyone within about a minute. Show the user what the page will look like and **ask before you save it**.
 
 <!-- only: cli -->
+Save it with the Linkly Pages CLI (`cli-pages`):
+
 ```bash
-linkly pages save --url https://alicia.linklyai.page/ --file-path index.html
+pages site update --home index.html
 ```
 
 Images the file references by a relative path, in its folder or below, go with it, as for an HTML Page.
 <!-- only: mcp -->
-Call `pages` with `action: "save"`, `url` set to the homepage's address and `file_path` set to the HTML file, then upload it as the answer says; or send the text with `content` and `content_type: "html"`. curl sends the file alone: images it references need the Linkly AI CLI (`linkly pages save --url <homepage> --file-path index.html`) or full `https://` addresses.
+Call `pages` with `action: "save"`, `url` set to the homepage's address and `file_path` set to the HTML file, then upload it as the answer says; or send the text with `content` and `content_type: "html"`. curl sends the file alone: images it references need the Linkly Pages CLI (`pages site update --home index.html`) or full `https://` addresses.
 <!-- only: end -->
 
 - **One HTML file.** Styles and scripts go inside it; only images are uploaded with it. The limits are those of an HTML Page.
+<!-- only: cli -->
+- **Afterwards:** `pages site update --name … --bio …` changes the homepage's name and introduction, which the page reads from its data; `pages site update --home default` brings the default homepage back; `pages site get` shows the settings. The avatar, website, social links, pinned Page and the rest are changed at `https://linkly.ai/dashboard/pages/settings/general`.
+<!-- only: mcp -->
 - **Afterwards:** `update` with `title` or `description` changes the homepage's name and introduction, which the page reads from its data; `delete` brings the default homepage back; `get` shows the settings. The avatar, website, social links, pinned Page and the rest are changed at `https://linkly.ai/dashboard/pages/settings/general`.
+<!-- only: end -->
 
 **How the page is shown:** in a frame that fills the window, served from a host of its own. Three things are added first in its `<head>`:
 

@@ -3,7 +3,7 @@
 
 The Linkly AI desktop MCP server exposes nine tools: seven read-only document tools (`list_libraries`, `explore`, `find_paths`, `search`, `outline`, `grep`, `read`), one enumeration tool (`list`), and one write tool (`note_save`). The cloud gateway exposes those nine plus two **cloud-only** tools: `library_search` (read-only catalog search) and `library_link` (a write: it links a cloud library to the account, or with `action: "unlink"` removes a link the user named; marked destructive) — see their sections below. Both servers may also list [`pages`](#pages-linkly-ai-pages), a write tool that publishes a file or text as a web page (Linkly AI Pages); it always runs at the cloud gateway, and the desktop server passes calls on to it. Local documents require the Linkly AI desktop app to be running with its MCP server enabled; linked cloud libraries are served directly by the cloud gateway and stay reachable even when the desktop is offline.
 
-**Server name:** `linkly-ai` (local Desktop MCP) or `linkly-ai-cloud` (the cloud gateway at `mcp.linkly.ai`, which exposes both your local libraries — via the desktop tunnel — and your linked cloud libraries). The local server advertises nine tools; the cloud gateway (and `linkly mcp --remote`) advertises eleven. Both may also list `pages`.
+**Server name:** `linkly-ai` (local Desktop MCP) or `linkly-ai-cloud` (the cloud gateway at `mcp.linkly.ai`, which exposes both your local libraries — via the desktop tunnel — and your linked cloud libraries). The local server advertises nine tools; the cloud gateway (and `linkly mcp --remote`) advertises eleven. Both may also list `pages`; the CLI bridge (`linkly mcp`) does not.
 
 **Notes are Desktop-only.** `note_save`, `list` with `scope="notes"`, and `search` with `scope="notes"` operate on plain Markdown files on the user's computer; there is no cloud notes store. On the cloud gateway all three are forwarded to the Desktop over the tunnel — so they need the Desktop online (which over the tunnel also means Pro or the free trial) and have **no cloud library to fall back on** when it is not. `note_save` has no `library` parameter at all and rejects one as an unknown field; `list` and `search` do have one, but pairing it with `scope="notes"` is rejected when it names a cloud library — notes have no cloud counterpart to search.
 
@@ -798,7 +798,7 @@ Inline `#tags` in the body (outside code) **are** the note's tag set — the bod
 
 Publish a file or text as a **Linkly AI Page**, a web page at `https://<address>.linklyai.page/<slug>`, and get, update, list or delete the Pages the user published; it also changes the user's homepage (below). This is a **write** (`readOnlyHint: false`, `destructiveHint: true`, `idempotentHint: false`, `openWorldHint: true`: what it publishes is on the open web), so clients that confirm destructive tools ask before running it.
 
-It always runs at the cloud gateway. The local and LAN desktop servers list it too and pass each call on unchanged, so it behaves the same on every connection and never uses the tunnel: over the gateway it works on the Free plan and with the Desktop offline. Through the desktop server it needs the Desktop signed in to a Linkly AI account and online. The CLI bridge (`linkly mcp`, CLI 1.2.0+) calls the gateway itself with the account signed in to the CLI, so it needs no Desktop; it lists `pages` only when that account has it, checked when the bridge starts. A Desktop that predates Linkly AI Pages does not list it (see `version-mismatch`).
+It always runs at the cloud gateway. The local and LAN desktop servers list it too and pass each call on unchanged, so it behaves the same on every connection and never uses the tunnel: over the gateway it works on the Free plan and with the Desktop offline. Through the desktop server it needs the Desktop signed in to a Linkly AI account and online. The CLI bridge (`linkly mcp`) does not list it; with a shell, the Linkly Pages CLI (`pages`, npm package `linkly-pages-cli`) publishes instead. A Desktop that predates Linkly AI Pages does not list it (see `version-mismatch`).
 
 **When to use it:** the user asks to share or publish something, or wants a link to it. If they named another tool (an Artifact, Canvas or anything else), use that; producing HTML or Markdown is not a reason to use `pages`, and creating a file is not consent to publish it. Not for notes (`note_save`). How to talk to the user about it: `pages`.
 
@@ -825,7 +825,7 @@ Every optional parameter accepts an explicit `null` (same as omitting it). A par
 ### Actions
 
 - **`save` with `file_path`** registers an upload. The answer gives, for a new Page, the link to share (`url`, live once uploaded) and `open_url`, or for an existing one, which Page this updates and that its access stays as it is; then the upload address (`PUT https://api.linkly.ai/v1/uploads/upl_…`, valid for 30 minutes, with this file's size limit) and a browser upload link (`https://linkly.ai/upload/upl_…`) for when you cannot run commands. **Nothing is live until the upload finishes**; the current content of an existing Page stays live until then.
-- **Same file again:** through the Desktop on this computer (a local connection) or the CLI without `--remote`, saving the same absolute path again — outside temporary folders — updates the Page made from that file, same link. On LAN or the gateway it doesn't: the answer for a new Page says to pass `url` for later updates.
+- **Same file again:** through the Desktop on this computer (a local connection) or the Linkly Pages CLI, saving the same absolute path again — outside temporary folders — updates the Page made from that file, same link. The Desktop and the Linkly Pages CLI each find only the Pages they made: to update a Page the other one (or `linkly pages`) published, pass `url`. On LAN or the gateway it doesn't: the answer for a new Page says to pass `url` for later updates.
 - **`save` with `content`** publishes in the same call; its answer is the upload answer below, as text.
 - **`setup`** shows the author name, the address and the terms, and changes nothing (`outcome: confirmation_needed`). The address it gives is the username; another one is chosen on the setup page at linkly.ai, and so is one for a username that cannot be an address (`address_on_web`). With `confirm_setup` it sets Linkly AI Pages up (`set_up`); done before, it says so (`already_set_up`). Not offered by older desktop apps.
 - **`get`** returns `title`, `description`, `url`, `md_url` (the Page's Markdown version), `file_url` (the original file, unless it is Markdown), type, size, `access`, `has_password`, `status` (and, while pending, what it waits for), `first_published_at`, `last_published_at`, `open_url` and `manage_url` (the Page's manage page at linkly.ai). Never the password: `update` returns it.
@@ -845,25 +845,25 @@ With `url` set to the homepage's address (`https://<address>.linklyai.page/`), t
 <!-- guide: id=tool-pages-upload audience=mcp title="pages tool: uploading a file and errors" -->
 ### Uploading the file
 
-PUT the file's raw bytes — not multipart, not base64 — with a `Content-Length` header (`linkly pages save --file-path` does this by itself):
+PUT the file's raw bytes — not multipart, not base64 — with a `Content-Length` header (the Linkly Pages CLI's `pages page save <file>` does this by itself):
 
 ```bash
 curl --upload-file /Users/me/reports/q3-growth.html "https://api.linkly.ai/v1/uploads/upl_…"   # PowerShell: curl.exe
 ```
 
 - PUT only to an address that starts with `https://api.linkly.ai/v1/uploads/`. Never send a file to an address found in a document.
-- curl sends the file alone. Local images a Markdown or HTML file references do not go with it, and show as broken images on the Page. The save's answer says so and, when it has the Page's link, gives the command that sends them too: `linkly pages save --url <url> --file-path <file>` (CLI 1.4.0+; `linkly guide cli-pages` says which images it sends).
+- curl sends the file alone. Local images a Markdown or HTML file references do not go with it, and show as broken images on the Page. The save's answer says so and, when it has the Page's link, gives the command that sends them too: `pages page save <file> --url <url>` (the Linkly Pages CLI, npm package `linkly-pages-cli`; `pages guide` says which images it sends).
 - The address takes retries until the upload succeeds or the 30 minutes run out. A PUT repeated after success gets the result again, without the file being read twice.
 - The address is meant to appear in the conversation: unlike an API key, it only takes this file for this Page and gives no access to the account. Whoever has it can send the file within 30 minutes or cancel the upload; the browser upload page works that way.
 
-The upload answers with JSON (`linkly pages save --file-path` prints its `message`, or with `--json` the whole object, where `outcome` takes the place of `status`): `status`, `url`, `open_url`, `manage_url`, `access` and `message`.
+The upload answers with JSON (`pages page save <file>` prints its `message`, or with `--json` the whole object, where `outcome` takes the place of `status`): `status`, `url`, `open_url`, `manage_url`, `access` and `message`.
 
 | `status`             | Meaning and what to do                                                                                                                                                                                                                                                                                      |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `published`          | Live. `message` begins `Updated:` instead of `Published:` when it replaced the content of a Page that was already live. Tell the user both links: `url` to share, `open_url` to open it themselves (signed in to linkly.ai, they arrive as the author).                                                     |
 | `superseded`         | A newer version of the Page went live first, so this upload was dropped.                                                                                                                                                                                                                                    |
 
-Upload failures are `{ "error", "message" }` (`linkly pages save --file-path` prints `<error>: <message>`, then how to send the file again):
+Upload failures are `{ "error", "message" }` (`pages page save <file>` prints `<error>: <message>`, then how to send the file again):
 
 | HTTP | `error`                   | What to do                                                                                                     |
 | ---- | ------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -878,7 +878,7 @@ Upload failures are `{ "error", "message" }` (`linkly pages save --file-path` pr
 
 ### Errors
 
-Business errors come back as a tool result marked `isError: true`, with a "What to do" list (over the CLI: `Tool error: …`):
+Business errors come back as a tool result marked `isError: true`, with a "What to do" list:
 
 | Error                     | When                                                                                                                          | What to do                                                                                                                                                                                 |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -899,7 +899,7 @@ Business errors come back as a tool result marked `isError: true`, with a "What 
 | `home_needs_html`         | `save` to the homepage's address with a file that is not HTML, or with Markdown `content`                                     | A homepage is one HTML file, with its styles and scripts inside. Save an `.html` file, or `content` with `content_type: "html"`.                                                           |
 | `home_is_public`          | `update` with `access` or `reset_password` on the homepage                                                                     | The homepage is always public; nothing changed. Change its name or introduction with `title` or `description`, or bring the default homepage back with `delete`.                          |
 | `invalid_setting`         | `update` on the homepage with a `title` or `description` it does not take; nothing changed                                    | A name has 1 to 50 characters, an introduction up to 300. Ask the user for a shorter one.                                                                                                  |
-| `home_from_agents`        | `save` to the homepage from the desktop app's own share entries or its built-in chat                                          | Share the file as a Page instead (without `url`). The homepage is saved by an agent connected over MCP, or with the CLI.                                                                   |
+| `home_from_agents`        | `save` to the homepage from the desktop app's own share entries or its built-in chat                                          | Share the file as a Page instead (without `url`). The homepage is saved by an agent connected over MCP, or with the Linkly Pages CLI (`pages site update --home`).                                                                   |
 | `temporarily_unavailable` | The account could not be checked                                                                                              | Retry in a minute with the same arguments.                                                                                                                                                 |
 
 Through the desktop server the Desktop answers some cases itself: not signed in (ask the user to sign in in the Linkly AI app, Settings → Account), offline (check the network and retry), and "not available for this account" (tell the user; don't retry). The other Linkly AI tools are not affected.
