@@ -3,7 +3,7 @@
 
 Command-line interface for Linkly AI — search your local documents (and, over `--remote`, your linked cloud libraries) from the terminal.
 
-The CLI connects to the Linkly AI desktop app's MCP server (locally or over LAN), or to the `mcp.linkly.ai` cloud gateway via `--remote`, giving fast access to indexed documents without leaving the terminal. `linkly pages` goes to the gateway by itself and needs no desktop app.
+The CLI connects to the Linkly AI desktop app's MCP server (locally or over LAN), or to the `mcp.linkly.ai` cloud gateway via `--remote`, giving fast access to indexed documents without leaving the terminal. Linkly AI Pages has a CLI of its own (`cli-pages`).
 
 ## Prerequisites
 
@@ -297,7 +297,7 @@ linkly note-save --mode edit --note-id <id> --base-version <version> --tags <tag
 some-command | linkly note-save --mode create --content - --tags research
 ```
 
-**Apart from `pages` (Linkly AI Pages, below), this is the only write command.** It creates or rewrites one of the user's local Markdown notes.
+**This is the only write command.** It creates or rewrites one of the user's local Markdown notes.
 
 With `--remote` the write still lands on the Desktop machine — the tunnel forwards to it, and notes are never stored in the cloud. So `note-save --remote` needs that Desktop online (which over the tunnel also means Pro or the free trial), and there is no cloud library to target or to fall back on when it is offline. With several computers online, a new note goes to the default one, and an edit to the one the note is on. No command deletes notes; deletion is user-only in the app UI.
 
@@ -320,43 +320,37 @@ Error codes: `NOTE_INVALID_INPUT`, `NOTE_NOT_FOUND`, `NOTE_DUPLICATE_ID`, `NOTE_
 <!-- guide: id=cli-pages audience=cli -->
 ### pages — Publish a file as a web page (Linkly AI Pages)
 
+Linkly AI Pages has a CLI of its own, the Linkly Pages CLI: the command `pages`, from the npm package `linkly-pages-cli` (Node.js 20 or later). `linkly pages` does not publish Pages; it prints a notice that points to it. When to use it and what to tell the user: `pages`.
+
 ```bash
-linkly pages setup                        # once per account; shows the details and confirms nothing by itself
-linkly pages save --file-path /Users/me/reports/q3-growth.html --description "Q3 growth review"
-linkly pages list
-linkly pages update --url https://alicia.linklyai.page/q3-growth --access public
-linkly pages update --url https://alicia.linklyai.page/q3-growth --access password    # Pro; prints the password
-linkly pages update --url https://alicia.linklyai.page/q3-growth --reset-password     # a new password
-linkly pages delete --url https://alicia.linklyai.page/q3-growth
-linkly pages save --url https://alicia.linklyai.page/ --file-path index.html   # the homepage: public, ask first
-linkly pages delete --url https://alicia.linklyai.page/                        # back to the default homepage
+pages --version                     # installed?
+npm install -g linkly-pages-cli     # if not; or run any command as: npx linkly-pages-cli <command>
+pages auth login --no-wait --json   # sign in once with the linkly.ai account: send the link and code to the user
+pages auth login --wait --json      # after they approve it
+pages guide                         # how to use it, for agents: read it before the first save
 ```
 
-The `pages` tool on the command line: it publishes a file or text as a Linkly AI Page (`https://<address>.linklyai.page/<path>`), and gets, updates, lists or deletes the user's Pages. The subcommands are the tool's actions (`save`, `list`, `get`, `update`, `delete`, `setup`) and the flags its parameters; get, update and delete need `--url`. Except for `setup` and a save that uploads, of a file or of HTML text over 16 MiB (below), the answer is printed as it comes. When to use it and what to tell the user: `pages`.
+Agents don't run plain `pages auth login`: it waits until the link is approved, so the user never sees the link.
 
-A `save` with `--file-path` also sends the file to the upload address its answer gives, and prints the upload's `message`: `Published: …`, `Updated: …` when it replaced the content of a Page that was already live, or `Not applied: …` when a newer version went live first; `--json` prints the whole answer: `outcome` (`published` or `superseded`), `url`, `open_url`, `manage_url`, `access`, `message` and, for a file with local images, `images` (below); `status` is `success`, as for every command that calls a tool. HTML text over 16 MiB given with `--content` is saved the same way, as a `.html` file would be, up to the account's limit for one. A relative path is taken from the current directory; the CLI sends the file straight to the upload address, which must start with `https://api.linkly.ai/v1/uploads/upl_`. Two cases end with an error. When `--access` meets a Page found by the same file, nothing is sent and the Page keeps its content and access, because a save never changes access: the error names the Page and who can open it; run the save again without `--access`, or change access with `linkly pages update` first. When the upload fails, the error says why and, for a file, repeats the save's answer, and, when another try can work, how to send the file or text again (the same save; for a new Page with `--url <url>` and without `--access`, so that no second Page is made; for a new Page saved with `--path`, the same save as it was, which checks the address again). A failed upload does not prove that nothing went live, since the answer can be lost on its way back after the file arrived: check with `linkly pages get --url <url>` before saying so.
+```bash
+pages site create                   # once per account: shows the details; --confirm <username> only after the user agreed
+pages page save /Users/me/reports/q3-growth.html --description "Q3 growth review"
+pages page save --content "# Weekly notes" --type markdown
+pages page list
+pages page get https://alicia.linklyai.page/q3-growth
+pages page update https://alicia.linklyai.page/q3-growth --access public
+pages page update https://alicia.linklyai.page/q3-growth --access password   # Pro and Max; prints the password
+pages page save q3-growth.html --url https://alicia.linklyai.page/q3-growth  # replace a Page's content
+pages page delete https://alicia.linklyai.page/q3-growth
+pages site update --home index.html # the homepage: public, ask first
+pages site update --home default    # back to the default homepage
+pages site update --name "Alicia Chen" --bio "Notes on product and design"
+pages site get                      # the homepage's settings
+```
 
-**Images** (CLI 1.4.0+): before a Markdown or HTML file, the CLI uploads the local images it references — `![](…)` in Markdown; `<img src>`, `<img srcset>` and `<source srcset>` in HTML — when they are PNG, JPEG, GIF, WebP or SVG files in the file's folder or below it. An image that is a symbolic link does not count; remote images and `data:` URLs are left as they are. The file and its images go together only when they fit the upload: at most 50 image files, and the size limit the upload has for all of them; over that, the file goes alone. After the upload's `message`, a line says what happened to them: `Images: 4 uploaded; 2 not uploaded:`, then each reference that did not go and why (outside the file's folder, not found, not a supported image, or written in a way Linkly AI Pages cannot use), or `Images: not uploaded, over the limit of 50 images and 8 MB in all.` With `--json`, `images` gives `uploaded` (image files sent), `not_uploaded` (`[{ "ref", "reason" }]`, `reason` being `outside_folder`, `not_found`, `unsupported_format` or `unsupported_reference`) and `over_limit`. An image that cannot go does not stop the file. If an image fails to upload, or changes while it is being sent, the file is not sent either: the error says why and how to send it again, as for any failed upload above.
+`pages page save <file>` uploads the file itself, with the local images a Markdown or HTML file references from its folder, and on Pro and Max its audio and video. `--access`, `--title`, `--description` and `--path` set those of a new Page. With several sites, add `--site <address>`. Options, answers and errors: `pages guide`, `pages guide <topic>` and `pages help <command>`; docs at https://pages.linkly.ai.
 
-**Homepage:** `--url` also takes the homepage's address, `https://<address>.linklyai.page/`. `save --file-path index.html` replaces the default homepage with that HTML file and the images it references, as for an HTML Page; the homepage is public, so ask the user first (how to write one: `pages-home`). `update --title` / `--description` changes its name (1–50 characters) and introduction (up to 300); `--access` and `--reset-password` are refused there, since the homepage is always public. `delete` brings the default homepage back, and `get` shows its settings. A file that is not HTML is refused: a homepage is one HTML file with its styles and scripts inside.
-
-`linkly pages setup` shows what setting up Linkly AI Pages means: the author name, the address and the terms. At a terminal it then asks; otherwise, and with `--json`, it confirms nothing. Show the details to the user, and only after they agree run `linkly pages setup --confirm <username>` (with `--json`, `next_step` says the same). The address is the username. For another address, or when the username cannot be one (`address_on_web`: another account has it, or it is not a form an address takes), the user finishes setup at `https://linkly.ai/dashboard/pages/setup`, the link the error gives.
-
-**Account and connection** (CLI 1.2.0+): `pages` goes straight to the cloud gateway with the account signed in to the CLI (`linkly auth login`, or `LINKLY_API_KEY`), and works with the desktop app closed. Without a sign-in it fails and says so; it never uses the Desktop's account. `--lan` and `--endpoint` are refused. A file saved again updates the Page made from the same absolute path on this computer (outside temporary folders), also when it was published through the Desktop, as long as the account is the same; for this the CLI reads the Desktop's device id from its settings file and nothing else, or keeps an id of its own when there is no Desktop. With `--remote` there is no such matching: pass `--url`. CLI 1.1.1 and older go through the Desktop unless `--remote` is given. "Linkly AI Pages is not available for this account" is final: tell the user and don't retry.
-
-| Option                            | Description                                                                                                                 |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `--file-path <path>`              | save: the file to publish and upload (Markdown, HTML, PDF, PNG, JPEG, GIF, WebP, SVG); may be a relative path. A Markdown or HTML file's local images go with it (CLI 1.4.0+) |
-| `--content <text>`                | save: the Markdown or HTML text itself, instead of a file; `-` reads it from stdin. Needs `--content-type`. Markdown stops at 16 MiB; HTML over 16 MiB is uploaded as a `.html` file would be, its link made from `--title` or its own `<title>` (CLI 1.4.0+) |
-| `--content-type <type>`           | save with `--content`: `markdown` or `html`                                                                                 |
-| `--title <title>`                 | save, update: the Page title; with `--content`, a new Page's link is made from it                                                                                                |
-| `--description <text>`            | save, update: one sentence about the Page                                                                                   |
-| `--access <access>`               | `private` (the default for a new Page) or `public`; update also takes `password` (Pro and above) and prints the password. save sets it only on a new Page, never with `--url` |
-| `--reset-password`                | update: replace the password of a password Page and print the new one; the old one stops working. Needs CLI 1.2.0+ |
-| `--url <url>`                     | Link of one of the user's Pages, or the homepage's address (`https://<address>.linklyai.page/`). Required for get, update and delete; with save it names the Page (or the homepage) to replace |
-| `--path <path>`                   | save: the new Page's address, such as `docs/guide/install`, chosen by the user (`pages`). A taken one is refused with a free suggestion. With `--url`, or a file that updates its Page, it must be that Page's address |
-| `--confirm <username>`            | setup: set up Linkly AI Pages, only after the user saw the details and agreed. Needs CLI 1.2.0+                 |
-| `--limit <n>` / `--offset <n>`    | list: how many Pages to return (default 20, max 100) / how many to skip                                                     |
+`linkly mcp` has no `pages` tool. An MCP client can connect to the Linkly Pages MCP server at `https://mcp.pages.linkly.ai/mcp`, or run `pages mcp` on this computer.
 
 <!-- guide: id=cli-doctor audience=cli title="status and doctor: check and diagnose connections" -->
 ### status — Check connection status
@@ -398,7 +392,7 @@ linkly mcp --remote   # bridge through the cloud gateway (local + cloud librarie
                       # library_search / library_link; the local bridge never does
 ```
 
-Runs the CLI as a stdio MCP server for integration with Claude Desktop, Cursor, or other MCP clients. Tool calls are forwarded to the upstream chosen below, except `pages`, which goes to the cloud gateway in either mode with the account signed in to the CLI (CLI 1.2.0+). Without a sign-in `pages` is not listed; restart the bridge after signing in.
+Runs the CLI as a stdio MCP server for integration with Claude Desktop, Cursor, or other MCP clients. Tool calls are forwarded to the upstream chosen below. The bridge has no `pages` tool: for Linkly AI Pages, connect the MCP client to the Linkly Pages MCP server (`cli-pages`).
 
 **Choose the upstream deliberately, because it decides what the MCP client can reach:**
 
@@ -436,7 +430,7 @@ linkly auth logout --lan
 
 | Command                                  | Description                                                                                                                                                               |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `login`                                  | Sign in through the browser: prints a one-time link and confirmation code, then saves a newly issued API key for `--remote` and `pages` (see below)                                   |
+| `login`                                  | Sign in through the browser: prints a one-time link and confirmation code, then saves a newly issued API key for `--remote`                                   |
 | `set-key <key>`                          | Save an API key from the linkly.ai dashboard (format: `lkai_<32-char hex>`, 37 chars total) to `~/.linkly/credentials.json` for `--remote`                                |
 | `set-key <token> --lan --endpoint <url>` | Save the LAN address and token (both from the desktop app's Agent usage → View MCP connection settings) for `--lan`. Not checked against the desktop — run `doctor --lan` |
 | `status`                                 | Show which key is in use, whether it is valid, the account's plan, and the saved LAN connection (token masked)                                                            |
@@ -498,7 +492,7 @@ linkly self-update
 <!-- guide: id=cli-connections audience=cli title="Connection options (local, LAN, remote)" -->
 ## Connection Options
 
-`--lan`, `--endpoint` and `--token` are available on the document commands (`search`, `grep`, `outline`, `read`, `list`, `note-save`, `list-libraries`, `explore`, `find-paths`) plus `status` and `doctor`. `--remote` is available on those same commands, on `pages` and on `mcp`. Without `--lan` or `--remote` the CLI only ever talks to the desktop on this machine — a saved LAN connection is never used implicitly. `pages` is the exception: it always goes to the cloud gateway (see above).
+`--lan`, `--endpoint` and `--token` are available on the document commands (`search`, `grep`, `outline`, `read`, `list`, `note-save`, `list-libraries`, `explore`, `find-paths`) plus `status` and `doctor`. `--remote` is available on those same commands and on `mcp`. Without `--lan` or `--remote` the CLI only ever talks to the desktop on this machine — a saved LAN connection is never used implicitly.
 
 | Flag               | Scope  | Description                                                                                                                                                                                 |
 | ------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
