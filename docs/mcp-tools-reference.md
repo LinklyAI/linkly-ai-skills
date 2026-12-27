@@ -904,7 +904,7 @@ Business errors come back as a tool result marked `isError: true`, with a "What 
 
 Through the desktop server the Desktop answers some cases itself: not signed in (ask the user to sign in in the Linkly AI app, Settings → Account), offline (check the network and retry), and "not available for this account" (tell the user; don't retry). The other Linkly AI tools are not affected.
 
-Limits, by Linkly Pages plan (sold at pages.linkly.ai, separately from Linkly AI plans): Free 8 MB per file and 50 Pages; Pro 100 MB per file and 1,000 Pages; Max 100 MB per file and 3,000 Pages. On Pro and Max, Markdown and SVG files, and `content`, stop at 16 MiB. The upload steps of `save` give the limit (and Pro's, on Free).
+File size, number of Pages and storage depend on the user's Linkly Pages plan (sold at pages.linkly.ai, separately from Linkly AI plans). The upload steps of `save` give the file size limit (and Pro's, on Free); for the rest, send the user to https://pages.linkly.ai/docs/plans.
 
 <!-- guide: id=file-types audience=all title="Supported document types" -->
 ## Supported Document Types
